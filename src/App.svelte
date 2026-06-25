@@ -53,6 +53,8 @@
 	let validationIssue = $state('');
 	let noticeMessage = $state('');
 	let noticeType = $state('success');
+	/** @type {ReturnType<typeof setTimeout> | null} */
+	let noticeTimeoutId = null;
 	let generating = $state(false);
 	let copyShowingCopied = $state(false);
 	let charCountError = $state(false);
@@ -111,8 +113,15 @@
 	});
 
 	function setNotice(message = '', type = 'success') {
+		if (noticeTimeoutId) clearTimeout(noticeTimeoutId);
 		noticeMessage = message;
 		noticeType = type === 'error' ? 'error' : 'success';
+		if (message && type !== 'error') {
+			noticeTimeoutId = setTimeout(() => {
+				noticeMessage = '';
+				noticeTimeoutId = null;
+			}, 3000);
+		}
 	}
 
 	function getOutputPlainText() {
@@ -122,6 +131,7 @@
 	}
 
 	function generate() {
+		setNotice();
 		const raw = inputValue.trim();
 		const len = raw.length;
 
@@ -148,7 +158,6 @@
 		}
 
 		validationIssue = '';
-		setNotice();
 		generating = true;
 		generationMeta = null;
 
@@ -216,6 +225,7 @@
 	onDestroy(() => {
 		if (inputErrorTimeoutId) clearTimeout(inputErrorTimeoutId);
 		if (copyTimeoutId) clearTimeout(copyTimeoutId);
+		if (noticeTimeoutId) clearTimeout(noticeTimeoutId);
 	});
 </script>
 
@@ -258,22 +268,6 @@
 				</button>
 			</div>
 		{:else}
-			<div class="notice-host">
-				{#if noticeVisible}
-					<div
-						class="notice"
-						class:notice--success={noticeType === 'success'}
-						class:notice--error={noticeType === 'error'}
-						role={noticeType === 'error' ? 'alert' : 'status'}
-						aria-live={noticeType === 'error' ? 'assertive' : 'polite'}
-						in:fly={{ duration: 220, y: -6, opacity: 0 }}
-						out:fade={{ duration: 160 }}
-					>
-						{noticeMessage}
-					</div>
-				{/if}
-			</div>
-
 			<div class="columns">
 				<div class="column-left">
 					<div class="panel">
@@ -433,6 +427,23 @@
 	{#if showSettings}
 		<Settings {settings} onSave={handleSettingsSave} onClose={() => (showSettings = false)} />
 	{/if}
+
+	{#if noticeVisible}
+		<div
+			class="toast"
+			class:toast--success={noticeType === 'success'}
+			class:toast--error={noticeType === 'error'}
+			role={noticeType === 'error' ? 'alert' : 'status'}
+			aria-live={noticeType === 'error' ? 'assertive' : 'polite'}
+			in:fly={{ duration: 220, x: 16, opacity: 0 }}
+			out:fade={{ duration: 160 }}
+		>
+			<span class="toast-message">{noticeMessage}</span>
+			{#if noticeType === 'error'}
+				<button class="toast-dismiss" onclick={() => setNotice()} aria-label="Dismiss">×</button>
+			{/if}
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -495,29 +506,54 @@
 		margin: 0 0 0.75rem;
 	}
 
-	.notice-host {
-		margin-bottom: 1rem;
-	}
-
-	.notice {
+	.toast {
+		position: fixed;
+		top: 1.25rem;
+		right: 1.25rem;
+		z-index: 1000;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 		padding: 0.625rem 0.875rem;
 		border-radius: var(--radius);
 		border: 1px solid transparent;
 		font-size: 13px;
+		max-width: 320px;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 	}
 
-	.notice--success {
+	.toast-message {
+		flex: 1;
+	}
+
+	.toast-dismiss {
+		flex-shrink: 0;
+		background: none;
+		border: none;
+		cursor: pointer;
+		font-size: 16px;
+		line-height: 1;
+		padding: 0 0 0 0.25rem;
+		color: inherit;
+		opacity: 0.6;
+	}
+
+	.toast-dismiss:hover {
+		opacity: 1;
+	}
+
+	.toast--success {
 		background: var(--color-success-bg);
 		border-color: var(--color-success-border);
 		color: #1e4620;
-		box-shadow: inset 4px 0 0 var(--color-success);
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), inset 4px 0 0 var(--color-success);
 	}
 
-	.notice--error {
+	.toast--error {
 		background: var(--color-error-bg);
 		border-color: var(--color-error-border);
 		color: #2c3338;
-		box-shadow: inset 4px 0 0 var(--color-error);
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1), inset 4px 0 0 var(--color-error);
 	}
 
 	.columns {
