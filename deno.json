@@ -1,0 +1,15 @@
+{
+  "nodeModulesDir": "auto",
+  "tasks": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "package": "deno task build && deno desktop --include dist -o Nottify.app server.ts"
+  },
+  "desktop": {
+    "app": {
+      "name": "Nottify",
+      "identifier": "com.nilambar.nottify"
+    }
+  }
+}
