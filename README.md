@@ -1,4 +1,4 @@
-# Nottify
+# Nota
 
 A macOS desktop app for proofreading and rewriting text via a WordPress REST API backend. Built with Svelte 5 + Vite, served by a Deno HTTP server, and packaged as a native `.app` using Deno Desktop.
 
@@ -32,7 +32,7 @@ Then open the URL printed by the server.
 ## Package as macOS app
 
 ```bash
-deno task package   # Outputs Nottify.app
+deno task package   # Outputs Nota.app
 ```
 
 ## Configuration
@@ -45,4 +45,4 @@ On first launch, open **Settings** and enter:
 | Username | WordPress username |
 | Application Password | WP Application Password — not your login password |
 
-Settings are saved to `~/.config/nottify/settings.json`.
+Settings are saved to `~/.config/nota/settings.json`.

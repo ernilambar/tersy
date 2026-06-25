@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 deno task dev        # Vite dev server (hot reload, no server.ts)
 deno task build      # Vite production build → dist/
-deno task package    # Build + package as Nottify.app (macOS desktop app)
+deno task package    # Build + package as Nota.app (macOS desktop app)
 ```
 
 To run the full app locally (frontend + backend together), build first then run the server:
@@ -26,7 +26,7 @@ This is a **Deno Desktop app** — a Svelte SPA served by a Deno HTTP server, pa
 - `server.ts` — Deno backend. Serves the built `dist/` assets and handles `GET/POST /api/settings`. Runs as a native process with full filesystem access.
 - `src/` — Svelte 5 frontend (compiled by Vite). Runs in a WebView. Communicates with the backend only via `fetch()`.
 
-**Why this matters:** The WebView has no persistent storage (localStorage is wiped on restart). All persistence goes through `server.ts`, which writes to `~/.config/nottify/settings.json`.
+**Why this matters:** The WebView has no persistent storage (localStorage is wiped on restart). All persistence goes through `server.ts`, which writes to `~/.config/nota/settings.json`.
 
 ## Settings flow
 

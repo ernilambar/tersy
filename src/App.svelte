@@ -231,7 +231,7 @@
 
 <div class="app">
 	<header class="header">
-		<h1 class="title">Nottify</h1>
+		<h1 class="title">Nota</h1>
 		<button
 			class="settings-btn"
 			onclick={() => (showSettings = true)}

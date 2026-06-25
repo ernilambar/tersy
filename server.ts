@@ -10,7 +10,7 @@ const MIME: Record<string, string> = {
 	".woff": "font/woff",
 };
 
-const CONFIG_DIR = `${Deno.env.get("HOME")}/.config/nottify`;
+const CONFIG_DIR = `${Deno.env.get("HOME")}/.config/nota`;
 const CONFIG_FILE = `${CONFIG_DIR}/settings.json`;
 
 function mimeType(path: string): string {
