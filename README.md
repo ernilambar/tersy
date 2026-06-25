@@ -24,7 +24,7 @@ deno task dev       # Vite dev server with hot reload
 ## Running locally
 
 ```bash
-deno task build && deno run --allow-net --allow-read --allow-write --allow-env server.ts
+deno task build && deno run --allow-env=HOME --allow-net --allow-read --allow-write server.ts
 ```
 
 Then open the URL printed by the server.
