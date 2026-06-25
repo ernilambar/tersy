@@ -4,7 +4,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "package": "deno task build && deno desktop --include dist -o Nottify.app --allow-env=HOME --allow-net --allow-read --allow-write server.ts"
+    "package": "deno task build && deno desktop --include dist --icon assets/icon.png -o Nottify.app --allow-env=HOME --allow-net --allow-read --allow-write server.ts"
   },
   "desktop": {
     "app": {
