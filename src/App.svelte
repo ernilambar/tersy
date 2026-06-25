@@ -1,5 +1,5 @@
 <script>
-	import { onDestroy } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import Settings from './Settings.svelte';
 	import { loadSettings } from './lib/settings.js';
@@ -37,8 +37,12 @@
 	const MIN_LENGTH = 20;
 	const MAX_LENGTH = 5000;
 
-	let settings = $state(loadSettings());
+	let settings = $state({ apiUrl: '', username: '', password: '' });
 	let showSettings = $state(false);
+
+	onMount(async () => {
+		settings = await loadSettings();
+	});
 
 	let inputValue = $state('');
 	let selectedMode = $state('proofread');

@@ -1,19 +1,21 @@
-const STORAGE_KEY = 'nottify_settings';
-
 const defaults = {
 	apiUrl: '',
 	username: '',
 	password: '',
 };
 
-export function loadSettings() {
+export async function loadSettings() {
 	try {
-		const raw = localStorage.getItem(STORAGE_KEY);
-		if (raw) return { ...defaults, ...JSON.parse(raw) };
+		const res = await fetch('/api/settings');
+		if (res.ok) return { ...defaults, ...await res.json() };
 	} catch {}
 	return { ...defaults };
 }
 
-export function saveSettings(settings) {
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+export async function saveSettings(settings) {
+	await fetch('/api/settings', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(settings),
+	});
 }

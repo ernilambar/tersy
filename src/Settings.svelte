@@ -9,7 +9,7 @@
 	let showPassword = $state(false);
 	let error = $state('');
 
-	function handleSave() {
+	async function handleSave() {
 		if (!apiUrl.trim() || !username.trim() || !password.trim()) {
 			error = 'All fields are required.';
 			return;
@@ -19,7 +19,7 @@
 			username: username.trim(),
 			password: password.trim(),
 		};
-		saveSettings(updated);
+		await saveSettings(updated);
 		onSave(updated);
 	}
 
