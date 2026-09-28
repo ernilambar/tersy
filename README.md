@@ -1,11 +1,12 @@
 # Nota
 
-A macOS desktop app for proofreading and rewriting text via a WordPress REST API backend. Built with Svelte 5 + Vite, served by a Deno HTTP server, and packaged as a native `.app` using Deno Desktop.
+A macOS desktop app for proofreading and rewriting text via a WordPress REST API backend. The UI is Svelte 5 + Vite, the backend is Rust (Tauri 2), and it bundles as a native `.app` / `.dmg`.
 
 ## Requirements
 
-- [Deno](https://deno.com/) (with `deno desktop` support)
-- Node.js (for Vite/Svelte dependencies)
+- [Rust](https://rustup.rs/) (stable toolchain, `cargo` on PATH)
+- Node.js
+- Xcode Command Line Tools (needed to bundle for macOS)
 
 ## Setup
 
@@ -16,23 +17,19 @@ npm install
 ## Development
 
 ```bash
-deno task dev       # Vite dev server with hot reload
+npm run app:dev     # native window with hot reload (Vite + Rust backend)
 ```
 
-> Note: `deno task dev` runs the frontend only. Settings persistence (`/api/settings`) requires the full server — see **Running locally** below.
-
-## Running locally
+To run the frontend alone in a browser (no Rust backend — `invoke` calls will fail):
 
 ```bash
-deno task build && deno run --allow-env=HOME --allow-net --allow-read --allow-write server.ts
+npm run dev
 ```
-
-Then open the URL printed by the server.
 
 ## Package as macOS app
 
 ```bash
-deno task package   # Outputs Nota.app
+npm run app:build   # → src-tauri/target/release/bundle/{macos,dmg}
 ```
 
 ## Configuration
@@ -45,4 +42,13 @@ On first launch, open **Settings** and enter:
 | Username | WordPress username |
 | Application Password | WP Application Password — not your login password |
 
-Settings are saved to `~/.config/nota/settings.json`.
+Settings are saved to `~/Library/Application Support/com.nilambar.nota/settings.json`.
+
+## Project layout
+
+| Path | Purpose |
+|------|---------|
+| `src/` | Svelte 5 frontend (Vite) |
+| `src-tauri/src/main.rs` | Rust backend — `get_settings`, `save_settings`, `generate` |
+| `src-tauri/tauri.conf.json` | Tauri app, window, and bundle configuration |
+| `assets/icon.png` | Source icon (1024×1024); regenerate with `npx tauri icon assets/icon.png` |

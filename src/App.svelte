@@ -1,6 +1,7 @@
 <script>
 	import { onMount, onDestroy } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
+	import { invoke } from '@tauri-apps/api/core';
 	import Settings from './Settings.svelte';
 	import { loadSettings } from './lib/settings.js';
 	import { buildGenerationMetaLines, copyToClipboard, debounce } from './lib/utils.js';
@@ -161,27 +162,15 @@
 		generating = true;
 		generationMeta = null;
 
-		const credentials = btoa(`${settings.username}:${settings.password}`);
-
-		fetch(settings.apiUrl, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Basic ${credentials}`,
-			},
-			body: JSON.stringify({ input: raw, tone: selectedTone, mode: selectedMode }),
-		})
-			.then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+		invoke('generate', { request: { input: raw, tone: selectedTone, mode: selectedMode } })
 			.then((result) => {
-				if (result.ok && result.data?.data?.output) {
-					outputHtml = result.data.data.output;
-					generationMeta = result.data.data.meta ?? null;
+				if (result.ok && result.output) {
+					outputHtml = result.output;
+					generationMeta = result.meta ?? null;
 					setNotice('Generated successfully.');
 				} else {
 					generationMeta = null;
-					const msg =
-						result.data?.message || result.data?.code || 'Something went wrong.';
-					setNotice(msg, 'error');
+					setNotice(result.message || 'Something went wrong.', 'error');
 				}
 			})
 			.catch(() => {
