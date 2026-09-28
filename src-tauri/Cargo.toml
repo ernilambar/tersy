@@ -2,6 +2,7 @@
 name = "nota"
 version = "1.0.0"
 description = "Proofread and rewrite text via an OpenAI-compatible API"
+license = "MIT"
 edition = "2021"
 
 [build-dependencies]

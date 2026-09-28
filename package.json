@@ -1,6 +1,26 @@
 {
 	"name": "nota",
 	"version": "1.0.0",
+	"description": "Proofread and rewrite text via an OpenAI-compatible API",
+	"keywords": [
+		"tauri",
+		"svelte",
+		"desktop",
+		"proofread",
+		"writing",
+		"openai",
+		"llm"
+	],
+	"homepage": "https://github.com/ernilambar/nota",
+	"bugs": {
+		"url": "https://github.com/ernilambar/nota/issues"
+	},
+	"license": "MIT",
+	"author": "Nilambar Sharma <nilambar@outlook.com>",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ernilambar/nota.git"
+	},
 	"type": "module",
 	"private": true,
 	"packageManager": "pnpm@12.6.0",

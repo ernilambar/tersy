@@ -53,3 +53,29 @@ Settings are saved to `~/Library/Application Support/com.nilambar.nota/settings.
 | `src-tauri/src/main.rs` | Rust backend — `get_settings`, `save_settings`, `generate` |
 | `src-tauri/tauri.conf.json` | Tauri app, window, and bundle configuration |
 | `assets/icon.png` | Source icon (1024×1024); regenerate with `npx tauri icon assets/icon.png` |
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository and create a branch off `main`.
+2. Install dependencies with `pnpm install`.
+3. Make your changes.
+4. Verify the build before opening a pull request:
+
+   ```bash
+   pnpm run build                # frontend (Vite)
+   cd src-tauri && cargo check   # Rust backend
+   ```
+
+5. Open a pull request against `main`.
+
+**Notes**
+
+- Use pnpm, not npm — the lockfile is `pnpm-lock.yaml`.
+- There are no lint or test commands configured; the build checks above are the validation.
+- The proofread and email prompts live in `src-tauri/src/main.rs`.
+
+## License
+
+[MIT](LICENSE) © [Nilambar Sharma](https://www.nilambar.net)
