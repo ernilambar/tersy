@@ -1,9 +1,9 @@
 import { invoke } from '@tauri-apps/api/core';
 
 const defaults = {
-	apiUrl: '',
-	username: '',
-	password: '',
+	endpoint: '',
+	apiKey: '',
+	model: '',
 };
 
 export async function loadSettings() {

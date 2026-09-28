@@ -1,7 +1,7 @@
 [package]
 name = "nota"
 version = "1.0.0"
-description = "Proofread and rewrite text via a WordPress REST API"
+description = "Proofread and rewrite text via an OpenAI-compatible API"
 edition = "2021"
 
 [build-dependencies]
