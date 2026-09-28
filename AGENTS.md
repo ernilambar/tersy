@@ -5,10 +5,10 @@ This file provides guidance to coding agents working with code in this repositor
 ## Commands
 
 ```bash
-npm run app:dev      # Tauri dev: Vite dev server + Rust backend in a native window
-npm run app:build    # Build + bundle as Nota.app / Nota.dmg
-npm run dev          # Vite dev server only (no Rust backend)
-npm run build        # Vite production build → dist/
+pnpm run app:dev      # Tauri dev: Vite dev server + Rust backend in a native window
+pnpm run app:build    # Build + bundle as Nota.app / Nota.dmg
+pnpm run dev          # Vite dev server only (no Rust backend)
+pnpm run build        # Vite production build → dist/
 ```
 
 There are no lint or test commands configured.

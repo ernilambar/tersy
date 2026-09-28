@@ -6,30 +6,31 @@ A macOS desktop app for proofreading and rewriting text via an OpenAI-compatible
 
 - [Rust](https://rustup.rs/) (stable toolchain, `cargo` on PATH)
 - Node.js
+- [pnpm](https://pnpm.io/) (this project uses pnpm)
 - Xcode Command Line Tools (needed to bundle for macOS)
 
 ## Setup
 
 ```bash
-npm install
+pnpm install
 ```
 
 ## Development
 
 ```bash
-npm run app:dev     # native window with hot reload (Vite + Rust backend)
+pnpm run app:dev     # native window with hot reload (Vite + Rust backend)
 ```
 
 To run the frontend alone in a browser (no Rust backend — `invoke` calls will fail):
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 ## Package as macOS app
 
 ```bash
-npm run app:build   # → src-tauri/target/release/bundle/{macos,dmg}
+pnpm run app:build   # → src-tauri/target/release/bundle/{macos,dmg}
 ```
 
 ## Configuration
