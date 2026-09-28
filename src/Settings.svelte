@@ -4,19 +4,23 @@
 	let { settings, onSave, onClose } = $props();
 
 	// Seed the form from the incoming settings. The modal is remounted on each
-	// open, so this intentionally captures the initial values only.
+	// open, so this intentionally captures the initial values only. The stored
+	// API key is never returned by the backend; leaving the field blank keeps it.
 	// svelte-ignore state_referenced_locally
 	let endpoint = $state(settings.endpoint);
-	// svelte-ignore state_referenced_locally
-	let apiKey = $state(settings.apiKey);
+	let apiKey = $state('');
 	// svelte-ignore state_referenced_locally
 	let model = $state(settings.model);
 	let showApiKey = $state(false);
 	let error = $state('');
 
 	async function handleSave() {
-		if (!endpoint.trim() || !apiKey.trim() || !model.trim()) {
-			error = 'All fields are required.';
+		if (!endpoint.trim() || !model.trim()) {
+			error = 'Endpoint and model are required.';
+			return;
+		}
+		if (!apiKey.trim() && !settings.hasApiKey) {
+			error = 'API key is required.';
 			return;
 		}
 		const updated = {
@@ -76,7 +80,7 @@
 						type={showApiKey ? 'text' : 'password'}
 						bind:value={apiKey}
 						autocomplete="off"
-						placeholder="sk-..."
+						placeholder={settings.hasApiKey ? '••••••••••••' : 'sk-...'}
 						spellcheck="false"
 					/>
 					<button
@@ -88,7 +92,8 @@
 					</button>
 				</div>
 				<p class="field-note">
-					Bearer token sent with each request. Most local servers accept any non-empty value.
+					Bearer token sent with each request. Most local servers accept any non-empty
+					value. Leave blank to keep the stored key.
 				</p>
 			</div>
 

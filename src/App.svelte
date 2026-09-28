@@ -38,7 +38,7 @@
 	const MIN_LENGTH = 20;
 	const MAX_LENGTH = 5000;
 
-	let settings = $state({ endpoint: '', apiKey: '', model: '' });
+	let settings = $state({ endpoint: '', apiKey: '', model: '', hasApiKey: false });
 	let showSettings = $state(false);
 
 	onMount(async () => {
@@ -68,7 +68,7 @@
 	let copyTimeoutId = null;
 
 	const isConfigured = $derived(
-		Boolean(settings.endpoint.trim() && settings.apiKey.trim() && settings.model.trim())
+		Boolean(settings.endpoint.trim() && settings.hasApiKey && settings.model.trim())
 	);
 	const charCount = $derived(inputValue.length);
 	const atLimit = $derived(charCount >= MAX_LENGTH);
@@ -204,8 +204,8 @@
 			});
 	}
 
-	function handleSettingsSave(updated) {
-		settings = updated;
+	async function handleSettingsSave() {
+		settings = await loadSettings();
 		showSettings = false;
 	}
 

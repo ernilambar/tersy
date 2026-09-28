@@ -4,6 +4,7 @@ const defaults = {
 	endpoint: '',
 	apiKey: '',
 	model: '',
+	hasApiKey: false,
 };
 
 export async function loadSettings() {

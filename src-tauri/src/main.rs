@@ -14,6 +14,16 @@ struct Settings {
 	model: String,
 }
 
+#[derive(Debug, Serialize)]
+struct SettingsView {
+	endpoint: String,
+	#[serde(rename = "apiKey")]
+	api_key: String,
+	model: String,
+	#[serde(rename = "hasApiKey")]
+	has_api_key: bool,
+}
+
 #[derive(Debug, Deserialize)]
 struct GenerateRequest {
 	input: String,
@@ -144,6 +154,12 @@ fn build_meta(body: &serde_json::Value, settings: &Settings) -> serde_json::Valu
 	serde_json::Value::Object(meta)
 }
 
+#[cfg(unix)]
+fn set_permissions(path: &std::path::Path, mode: u32) -> std::io::Result<()> {
+	use std::os::unix::fs::PermissionsExt;
+	fs::set_permissions(path, fs::Permissions::from_mode(mode))
+}
+
 fn settings_path(app: &AppHandle) -> Result<PathBuf, String> {
 	let dir = app
 		.path()
@@ -163,8 +179,14 @@ fn read_settings(app: &AppHandle) -> Settings {
 }
 
 #[tauri::command]
-fn get_settings(app: AppHandle) -> Settings {
-	read_settings(&app)
+fn get_settings(app: AppHandle) -> SettingsView {
+	let settings = read_settings(&app);
+	SettingsView {
+		endpoint: settings.endpoint,
+		api_key: String::new(),
+		model: settings.model,
+		has_api_key: !settings.api_key.trim().is_empty(),
+	}
 }
 
 #[tauri::command]
@@ -172,15 +194,27 @@ fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
 	let path = settings_path(&app)?;
 	if let Some(parent) = path.parent() {
 		fs::create_dir_all(parent).map_err(|e| format!("Could not create config directory: {e}"))?;
+		#[cfg(unix)]
+		set_permissions(parent, 0o700)
+			.map_err(|e| format!("Could not secure config directory: {e}"))?;
 	}
+	let existing = read_settings(&app);
+	let api_key = if settings.api_key.trim().is_empty() {
+		existing.api_key
+	} else {
+		settings.api_key.trim().to_string()
+	};
 	let payload = Settings {
 		endpoint: settings.endpoint.trim().to_string(),
-		api_key: settings.api_key.trim().to_string(),
+		api_key,
 		model: settings.model.trim().to_string(),
 	};
 	let encoded =
 		serde_json::to_string_pretty(&payload).map_err(|e| format!("Could not encode settings: {e}"))?;
-	fs::write(path, encoded).map_err(|e| format!("Could not write settings: {e}"))
+	fs::write(&path, encoded).map_err(|e| format!("Could not write settings: {e}"))?;
+	#[cfg(unix)]
+	set_permissions(&path, 0o600).map_err(|e| format!("Could not secure settings file: {e}"))?;
+	Ok(())
 }
 
 #[tauri::command]
