@@ -42,6 +42,22 @@ struct GenerateResult {
 	message: Option<String>,
 }
 
+#[derive(Debug, Default, Deserialize)]
+struct ConnectionInput {
+	#[serde(default)]
+	endpoint: String,
+	#[serde(rename = "apiKey", default)]
+	api_key: String,
+	#[serde(default)]
+	model: String,
+}
+
+#[derive(Debug, Serialize)]
+struct TestResult {
+	ok: bool,
+	message: String,
+}
+
 const PROOFREAD_SYSTEM: &str = "You are an expert proofreader. Apply minimal edits: correct grammar, spelling, and punctuation; improve clarity only when necessary. Preserve the author's meaning, point of view, and general structure. Do not recast the text into another genre or rewrite for flow unless a phrase is genuinely unclear. Replace any vulgar, offensive, or slang words with professional, polite, or neutral equivalents. Preserve the intended meaning. Do not repeat or echo inappropriate language in your output. Preserve the full input: if the text includes a salutation, sign-off, or other framing, keep it. Do not strip greetings or closings. Preserve the input's format exactly: if the input contains HTML tags, output clean HTML; if it is Markdown (headings, bullet lists, numbered lists, bold, italic, etc.), output Markdown preserving all structural elements; if it is plain text, output plain text. Never introduce HTML tags that are not already present in the original input.";
 
 const PROOFREAD_USER: &str = "Proofread the following text with minimal changes. Correct errors and improve clarity only where needed; preserve structure, meaning, and the author's voice and point of view (including first- and second-person usage as written).\n\nReturn only the corrected text. Preserve the original format: if the input is plain text, return plain text; if it contains HTML, return clean HTML; if it is Markdown, return Markdown with all headings, bullets, and structure intact. Do not wrap the output in code fences.";
@@ -108,6 +124,15 @@ fn chat_completions_url(endpoint: &str) -> String {
 	}
 }
 
+fn models_url(endpoint: &str) -> String {
+	let trimmed = endpoint.trim().trim_end_matches('/');
+	if trimmed.ends_with("/models") {
+		trimmed.to_string()
+	} else {
+		format!("{trimmed}/models")
+	}
+}
+
 fn endpoint_host(endpoint: &str) -> Option<String> {
 	let trimmed = endpoint.trim();
 	if trimmed.is_empty() {
@@ -120,6 +145,84 @@ fn endpoint_host(endpoint: &str) -> Option<String> {
 	} else {
 		Some(host.to_string())
 	}
+}
+
+fn resolve_connection(
+	app: &AppHandle,
+	input: &ConnectionInput,
+	require_model: bool,
+) -> Result<(String, String, String), String> {
+	let stored = read_settings(app);
+	let endpoint = if input.endpoint.trim().is_empty() {
+		stored.endpoint.trim().to_string()
+	} else {
+		input.endpoint.trim().to_string()
+	};
+	let api_key = if input.api_key.trim().is_empty() {
+		stored.api_key.trim().to_string()
+	} else {
+		input.api_key.trim().to_string()
+	};
+	let model = if input.model.trim().is_empty() {
+		stored.model.trim().to_string()
+	} else {
+		input.model.trim().to_string()
+	};
+
+	if endpoint.is_empty() {
+		return Err("Endpoint URL is not set.".to_string());
+	}
+	if api_key.is_empty() {
+		return Err("API key is not set.".to_string());
+	}
+	if require_model && model.is_empty() {
+		return Err("Model is not set.".to_string());
+	}
+
+	Ok((endpoint, api_key, model))
+}
+
+fn extract_model_ids(body: &serde_json::Value) -> Vec<String> {
+	let mut ids: Vec<String> = Vec::new();
+
+	let arrays = [
+		body.get("data").and_then(|value| value.as_array()),
+		body.get("models").and_then(|value| value.as_array()),
+		body.as_array(),
+	];
+
+	for list in arrays.into_iter().flatten() {
+		for item in list {
+			let id = item
+				.get("id")
+				.and_then(|value| value.as_str())
+				.or_else(|| item.get("name").and_then(|value| value.as_str()))
+				.or_else(|| item.as_str());
+			if let Some(id) = id {
+				let id = id.trim();
+				if !id.is_empty() {
+					ids.push(id.to_string());
+				}
+			}
+		}
+		if !ids.is_empty() {
+			break;
+		}
+	}
+
+	ids.sort();
+	ids.dedup();
+	ids
+}
+
+fn api_error_message(body: &serde_json::Value, fallback: &str) -> String {
+	body.pointer("/error/message")
+		.and_then(|value| value.as_str())
+		.or_else(|| body.get("message").and_then(|value| value.as_str()))
+		.or_else(|| body.get("code").and_then(|value| value.as_str()))
+		.or_else(|| body.pointer("/error/code").and_then(|value| value.as_str()))
+		.unwrap_or(fallback)
+		.to_string()
 }
 
 fn build_meta(body: &serde_json::Value, settings: &Settings) -> serde_json::Value {
@@ -218,6 +321,72 @@ fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn list_models(app: AppHandle, input: Option<ConnectionInput>) -> Result<Vec<String>, String> {
+	let input = input.unwrap_or_default();
+	let (endpoint, api_key, _model) = resolve_connection(&app, &input, false)?;
+
+	let response = reqwest::Client::new()
+		.get(models_url(&endpoint))
+		.bearer_auth(&api_key)
+		.send()
+		.await
+		.map_err(|e| format!("Network error: {e}"))?;
+
+	let status_ok = response.status().is_success();
+	let body: serde_json::Value = response.json().await.unwrap_or(serde_json::Value::Null);
+
+	if !status_ok {
+		return Err(api_error_message(
+			&body,
+			"The provider rejected the model list request.",
+		));
+	}
+
+	let ids = extract_model_ids(&body);
+	if ids.is_empty() {
+		return Err("The provider returned no models.".to_string());
+	}
+
+	Ok(ids)
+}
+
+#[tauri::command]
+async fn test_connection(
+	app: AppHandle,
+	input: Option<ConnectionInput>,
+) -> Result<TestResult, String> {
+	let input = input.unwrap_or_default();
+	let (endpoint, api_key, model) = resolve_connection(&app, &input, true)?;
+
+	let response = reqwest::Client::new()
+		.post(chat_completions_url(&endpoint))
+		.bearer_auth(&api_key)
+		.json(&serde_json::json!({
+			"model": model,
+			"messages": [{ "role": "user", "content": "ping" }],
+			"max_tokens": 1,
+		}))
+		.send()
+		.await
+		.map_err(|e| format!("Network error: {e}"))?;
+
+	let status_ok = response.status().is_success();
+	let body: serde_json::Value = response.json().await.unwrap_or(serde_json::Value::Null);
+
+	if status_ok {
+		Ok(TestResult {
+			ok: true,
+			message: format!("Connected successfully. \"{model}\" responded."),
+		})
+	} else {
+		Ok(TestResult {
+			ok: false,
+			message: api_error_message(&body, "The provider rejected this request."),
+		})
+	}
+}
+
+#[tauri::command]
 async fn generate(app: AppHandle, request: GenerateRequest) -> Result<GenerateResult, String> {
 	let settings = read_settings(&app);
 	if settings.endpoint.trim().is_empty()
@@ -262,13 +431,7 @@ async fn generate(app: AppHandle, request: GenerateRequest) -> Result<GenerateRe
 		}
 	}
 
-	let message = body
-		.pointer("/error/message")
-		.and_then(|value| value.as_str())
-		.or_else(|| body.get("message").and_then(|value| value.as_str()))
-		.or_else(|| body.get("code").and_then(|value| value.as_str()))
-		.unwrap_or("Something went wrong.")
-		.to_string();
+	let message = api_error_message(&body, "Something went wrong.");
 
 	Ok(GenerateResult {
 		ok: false,
@@ -283,6 +446,8 @@ fn main() {
 		.invoke_handler(tauri::generate_handler![
 			get_settings,
 			save_settings,
+			list_models,
+			test_connection,
 			generate
 		])
 		.run(tauri::generate_context!())
