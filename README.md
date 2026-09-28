@@ -61,19 +61,27 @@ Contributions are welcome.
 1. Fork the repository and create a branch off `main`.
 2. Install dependencies with `pnpm install`.
 3. Make your changes.
-4. Verify the build before opening a pull request:
+4. Test your changes before opening a pull request. The best check is to run the real macOS app — native window, Rust backend, settings persistence, and the `invoke()` calls all included:
 
    ```bash
-   pnpm run build                # frontend (Vite)
-   cd src-tauri && cargo check   # Rust backend
+   pnpm run app:dev
    ```
+
+   Confirm it still packages as a macOS app:
+
+   ```bash
+   pnpm run app:build   # → src-tauri/target/release/bundle/{macos,dmg}
+   ```
+
+   For a frontend-only check without the native window, use `pnpm run build`.
 
 5. Open a pull request against `main`.
 
 **Notes**
 
 - Use pnpm, not npm — the lockfile is `pnpm-lock.yaml`.
-- There are no lint or test commands configured; the build checks above are the validation.
+- `pnpm run app:dev` and `pnpm run app:build` need the Rust toolchain and Xcode Command Line Tools (see [Requirements](#requirements)).
+- There are no lint or test commands configured; the run and build checks above are the validation.
 - The proofread and email prompts live in `src-tauri/src/main.rs`.
 
 ## License

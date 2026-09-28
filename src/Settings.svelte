@@ -3,8 +3,13 @@
 
 	let { settings, onSave, onClose } = $props();
 
+	// Seed the form from the incoming settings. The modal is remounted on each
+	// open, so this intentionally captures the initial values only.
+	// svelte-ignore state_referenced_locally
 	let endpoint = $state(settings.endpoint);
+	// svelte-ignore state_referenced_locally
 	let apiKey = $state(settings.apiKey);
+	// svelte-ignore state_referenced_locally
 	let model = $state(settings.model);
 	let showApiKey = $state(false);
 	let error = $state('');
@@ -30,12 +35,15 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
+<!-- Backdrop click dismisses the modal; Escape is already handled on the window. -->
+<!-- svelte-ignore a11y_click_events_have_key_events -->
 <div
 	class="overlay"
 	onclick={(e) => e.target === e.currentTarget && onClose()}
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="settings-title"
+	tabindex="-1"
 >
 	<div class="modal">
 		<div class="modal-header">
