@@ -29,6 +29,6 @@ This is a **Tauri 2 desktop app** — a Svelte 5 SPA running in the platform Web
 
 ## API integration
 
-`App.svelte` calls `invoke('generate', { request: { input, tone, mode } })`. The Rust `generate` command reads the stored settings itself, then POSTs to the configured WordPress REST endpoint with HTTP Basic Auth via `reqwest`. Keeping the request in Rust avoids WebView CORS restrictions and keeps the application password out of JavaScript.
+`App.svelte` calls `invoke('generate', { request: { input, tone, mode } })`. The Rust `generate` command reads the stored settings itself, builds the system/user prompts for the chosen mode (proofread or email), then POSTs to `{endpoint}/chat/completions` with a Bearer token via `reqwest`. Keeping the request in Rust avoids WebView CORS restrictions and keeps the API key out of JavaScript.
 
-The endpoint is expected to return `{ data: { output: string, meta: object } }`; Rust flattens this to `{ ok, output, meta }` (or `{ ok: false, message }`). The `meta` shape is rendered by `buildGenerationMetaLines()` in `src/lib/utils.js`.
+The endpoint must be OpenAI-compatible and return `{ choices: [{ message: { content } }], usage, model }`; Rust maps this to `{ ok, output, meta }` (or `{ ok: false, message }`). The `meta` shape is rendered by `buildGenerationMetaLines()` in `src/lib/utils.js`.

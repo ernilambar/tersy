@@ -3,21 +3,21 @@
 
 	let { settings, onSave, onClose } = $props();
 
-	let apiUrl = $state(settings.apiUrl);
-	let username = $state(settings.username);
-	let password = $state(settings.password);
-	let showPassword = $state(false);
+	let endpoint = $state(settings.endpoint);
+	let apiKey = $state(settings.apiKey);
+	let model = $state(settings.model);
+	let showApiKey = $state(false);
 	let error = $state('');
 
 	async function handleSave() {
-		if (!apiUrl.trim() || !username.trim() || !password.trim()) {
+		if (!endpoint.trim() || !apiKey.trim() || !model.trim()) {
 			error = 'All fields are required.';
 			return;
 		}
 		const updated = {
-			apiUrl: apiUrl.trim(),
-			username: username.trim(),
-			password: password.trim(),
+			endpoint: endpoint.trim(),
+			apiKey: apiKey.trim(),
+			model: model.trim(),
 		};
 		await saveSettings(updated);
 		onSave(updated);
@@ -45,51 +45,56 @@
 
 		<div class="modal-body">
 			<div class="field">
-				<label for="api-url">API URL</label>
+				<label for="endpoint">Endpoint URL</label>
 				<input
-					id="api-url"
+					id="endpoint"
 					class="input"
 					type="url"
-					bind:value={apiUrl}
-					placeholder="https://example.com/wp-json/notira/v1/generate"
+					bind:value={endpoint}
+					placeholder="https://api.openai.com/v1"
 					spellcheck="false"
 				/>
-				<p class="field-note">Full WordPress REST API endpoint URL.</p>
+				<p class="field-note">
+					OpenAI-compatible API base URL. `/chat/completions` is appended automatically.
+				</p>
 			</div>
 
 			<div class="field">
-				<label for="username">Username</label>
-				<input
-					id="username"
-					class="input"
-					type="text"
-					bind:value={username}
-					autocomplete="username"
-					placeholder="WordPress username"
-					spellcheck="false"
-				/>
-			</div>
-
-			<div class="field">
-				<label for="password">Application Password</label>
+				<label for="api-key">API Key</label>
 				<div class="password-wrap">
 					<input
-						id="password"
+						id="api-key"
 						class="input"
-						type={showPassword ? 'text' : 'password'}
-						bind:value={password}
-						autocomplete="current-password"
-						placeholder="xxxx xxxx xxxx xxxx xxxx xxxx"
+						type={showApiKey ? 'text' : 'password'}
+						bind:value={apiKey}
+						autocomplete="off"
+						placeholder="sk-..."
+						spellcheck="false"
 					/>
 					<button
 						type="button"
 						class="toggle-btn"
-						onclick={() => (showPassword = !showPassword)}
+						onclick={() => (showApiKey = !showApiKey)}
 					>
-						{showPassword ? 'Hide' : 'Show'}
+						{showApiKey ? 'Hide' : 'Show'}
 					</button>
 				</div>
-				<p class="field-note">WP Application Password — not your login password.</p>
+				<p class="field-note">
+					Bearer token sent with each request. Most local servers accept any non-empty value.
+				</p>
+			</div>
+
+			<div class="field">
+				<label for="model">Model</label>
+				<input
+					id="model"
+					class="input"
+					type="text"
+					bind:value={model}
+					placeholder="gpt-4o-mini"
+					spellcheck="false"
+				/>
+				<p class="field-note">Model name, e.g. gpt-4o-mini, llama3.1, or your local model id.</p>
 			</div>
 
 			{#if error}

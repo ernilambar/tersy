@@ -1,6 +1,6 @@
 # Nota
 
-A macOS desktop app for proofreading and rewriting text via a WordPress REST API backend. The UI is Svelte 5 + Vite, the backend is Rust (Tauri 2), and it bundles as a native `.app` / `.dmg`.
+A macOS desktop app for proofreading and rewriting text via an OpenAI-compatible API (OpenAI or any compatible/local LLM server). The UI is Svelte 5 + Vite, the backend is Rust (Tauri 2), and it bundles as a native `.app` / `.dmg`.
 
 ## Requirements
 
@@ -38,9 +38,9 @@ On first launch, open **Settings** and enter:
 
 | Field | Description |
 |-------|-------------|
-| API URL | Full WordPress REST endpoint (e.g. `https://example.com/wp-json/notira/v1/generate`) |
-| Username | WordPress username |
-| Application Password | WP Application Password — not your login password |
+| Endpoint URL | OpenAI-compatible API base URL (e.g. `https://api.openai.com/v1`). `/chat/completions` is appended automatically. |
+| API Key | Bearer token for the endpoint. Local servers usually accept any non-empty value. |
+| Model | Model name, e.g. `gpt-4o-mini`, `llama3.1`, or your local model id. |
 
 Settings are saved to `~/Library/Application Support/com.nilambar.nota/settings.json`.
 

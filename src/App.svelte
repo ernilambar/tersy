@@ -38,7 +38,7 @@
 	const MIN_LENGTH = 20;
 	const MAX_LENGTH = 5000;
 
-	let settings = $state({ apiUrl: '', username: '', password: '' });
+	let settings = $state({ endpoint: '', apiKey: '', model: '' });
 	let showSettings = $state(false);
 
 	onMount(async () => {
@@ -68,7 +68,7 @@
 	let copyTimeoutId = null;
 
 	const isConfigured = $derived(
-		Boolean(settings.apiUrl.trim() && settings.username.trim() && settings.password.trim())
+		Boolean(settings.endpoint.trim() && settings.apiKey.trim() && settings.model.trim())
 	);
 	const charCount = $derived(inputValue.length);
 	const atLimit = $derived(charCount >= MAX_LENGTH);
@@ -175,7 +175,7 @@
 			})
 			.catch(() => {
 				generationMeta = null;
-				setNotice('Network error. Check your connection and API URL.', 'error');
+				setNotice('Network error. Check your connection and endpoint URL.', 'error');
 			})
 			.finally(() => {
 				generating = false;
