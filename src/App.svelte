@@ -90,6 +90,7 @@
 	);
 	const metaLines = $derived(buildGenerationMetaLines(generationMeta, META_I18N));
 	const hasOutput = $derived(outputHtml.trim().length > 0);
+	const outputIsHtml = $derived(/<[a-z][^>]*>/i.test(outputHtml));
 	const noticeVisible = $derived(noticeMessage.trim().length > 0);
 
 	$effect(() => {
@@ -126,6 +127,7 @@
 	}
 
 	function getOutputPlainText() {
+		if (!outputIsHtml) return outputHtml;
 		const tmp = document.createElement('div');
 		tmp.innerHTML = outputHtml || '';
 		return tmp.innerText || tmp.textContent || '';
@@ -187,7 +189,7 @@
 			setNotice('Nothing to copy.', 'error');
 			return;
 		}
-		copyToClipboard({ text: getOutputPlainText(), html: outputHtml })
+		copyToClipboard({ text: getOutputPlainText(), html: outputIsHtml ? outputHtml : null })
 			.then(() => {
 				if (copyTimeoutId) clearTimeout(copyTimeoutId);
 				copyShowingCopied = true;
@@ -393,13 +395,16 @@
 							<div
 								id="nf-output"
 								class="output"
-								class:output--filled={hasOutput}
 								role="region"
 								aria-labelledby="nf-output-title"
 								aria-live="polite"
 							>
 								{#if hasOutput}
-									<div class="output-html">{@html outputHtml}</div>
+									{#if outputIsHtml}
+										<div class="output-html">{@html outputHtml}</div>
+									{:else}
+										<div class="output-text">{outputHtml}</div>
+									{/if}
 								{:else}
 									<span class="output-placeholder" aria-hidden="true">
 										Generated output will appear here...
@@ -761,7 +766,12 @@
 		font-size: 13px;
 	}
 
-	.output--filled {
+	.output-text {
+		white-space: pre-wrap;
+		word-break: break-word;
+	}
+
+	.output-html {
 		white-space: normal;
 	}
 
