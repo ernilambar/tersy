@@ -25,12 +25,20 @@ type SettingsView struct {
 	HasAPIKey bool   `json:"hasApiKey"`
 }
 
-func settingsPath() (string, error) {
+func configDir() (string, error) {
 	dir := strings.TrimSpace(application.Path(application.PathConfigHome))
 	if dir == "" {
 		return "", errors.New("Could not resolve config directory.")
 	}
-	return filepath.Join(dir, appIdentifier, "settings.json"), nil
+	return filepath.Join(dir, appIdentifier), nil
+}
+
+func settingsPath() (string, error) {
+	dir, err := configDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "settings.json"), nil
 }
 
 func readSettings() Settings {

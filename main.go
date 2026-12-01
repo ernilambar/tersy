@@ -5,12 +5,15 @@ import (
 	"log"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 //go:embed all:frontend/dist
 var assets embed.FS
 
 func main() {
+	width, height := windowDimensions(readWindowState())
+
 	app := application.New(application.Options{
 		Name:        "Nota",
 		Description: "Proofread and rewrite text via an OpenAI-compatible API",
@@ -27,15 +30,27 @@ func main() {
 
 	app.Menu.Set(buildMenu(app))
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:      "main",
 		Title:     "Nota",
-		Width:     1100,
-		Height:    760,
-		MinWidth:  720,
-		MinHeight: 560,
+		Width:     width,
+		Height:    height,
+		MinWidth:  minWindowWidth,
+		MinHeight: minWindowHeight,
 		URL:       "/",
 	})
+
+	tracker := &windowSizeTracker{}
+	window.OnWindowEvent(events.Common.WindowDidResize, func(*application.WindowEvent) {
+		if window.IsMaximised() || window.IsFullscreen() {
+			return
+		}
+		tracker.record(window.Size())
+	})
+	window.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
+		tracker.flush()
+	})
+	app.OnShutdown(tracker.flush)
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
