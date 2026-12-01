@@ -10,7 +10,7 @@ info:
   description: "Proofread and rewrite text via an OpenAI-compatible API"
   copyright: "© 2026, Nilambar Sharma"
   comments: "Proofread and rewrite text via an OpenAI-compatible API"
-  version: "1.0.0"
+  version: "0.1.0"
 
 dev_mode:
   root_path: .
