@@ -40,7 +40,8 @@
 	const MAX_LENGTH = 5000;
 
 	let settings = $state({ endpoint: '', apiKey: '', model: '', hasApiKey: false });
-	let showSettings = $state(false);
+	/** @type {'editor' | 'settings'} */
+	let page = $state('editor');
 
 	onMount(async () => {
 		settings = await loadSettings();
@@ -49,7 +50,7 @@
 	// Native menu items emit these events; keep the frontend as the only owner
 	// of UI state. onMount's cleanup detaches them when the app unmounts.
 	onMount(() => {
-		const offSettings = Events.On('app:settings', () => (showSettings = true));
+		const offSettings = Events.On('app:settings', openSettings);
 		const offGenerate = Events.On('app:generate', generate);
 		const offCopy = Events.On('app:copy-output', handleCopy);
 		return () => {
@@ -147,9 +148,17 @@
 		return tmp.innerText || tmp.textContent || '';
 	}
 
+	function openSettings() {
+		page = 'settings';
+	}
+
+	function closeSettings() {
+		page = 'editor';
+	}
+
 	function generate() {
 		if (!isConfigured) {
-			showSettings = true;
+			openSettings();
 			return;
 		}
 		setNotice();
@@ -226,7 +235,7 @@
 
 	async function handleSettingsSave() {
 		settings = await loadSettings();
-		showSettings = false;
+		closeSettings();
 	}
 
 	const debouncedGenerate = debounce(generate, 300);
@@ -239,176 +248,174 @@
 </script>
 
 <div class="app">
-	<main class="main">
-		{#if !isConfigured}
-			<div class="setup-notice">
-				<p>Configure your API connection to get started.</p>
-				<button class="btn btn-primary" onclick={() => (showSettings = true)}>
-					Open Settings
-				</button>
-			</div>
-		{:else}
-			<div class="columns">
-				<div class="column-left">
-					<div class="panel">
-						<div class="input-section">
-							<label for="nf-input">Input Text</label>
+	{#if page === 'settings'}
+		<Settings {settings} onSave={handleSettingsSave} onClose={closeSettings} />
+	{:else}
+		<main class="main">
+			{#if !isConfigured}
+				<div class="setup-notice">
+					<p>Configure your API connection to get started.</p>
+					<button class="btn btn-primary" onclick={openSettings}>Open Settings</button>
+				</div>
+			{:else}
+				<div class="columns">
+					<div class="column-left">
+						<div class="panel">
+							<div class="input-section">
+								<label for="nf-input">Input Text</label>
 
-							<div class="mode-section">
-								<span class="mode-label" id="nf-mode-legend">Mode</span>
-								<div class="mode-radios" role="group" aria-labelledby="nf-mode-legend">
-									{#each MODES as item (item.value)}
-										<label class="mode-option">
-											<input
-												type="radio"
-												name="nf-mode"
-												value={item.value}
-												bind:group={selectedMode}
-											/>
-											<span>{item.label}</span>
-										</label>
+								<div class="mode-section">
+									<span class="mode-label" id="nf-mode-legend">Mode</span>
+									<div class="mode-radios" role="group" aria-labelledby="nf-mode-legend">
+										{#each MODES as item (item.value)}
+											<label class="mode-option">
+												<input
+													type="radio"
+													name="nf-mode"
+													value={item.value}
+													bind:group={selectedMode}
+												/>
+												<span>{item.label}</span>
+											</label>
+										{/each}
+									</div>
+								</div>
+
+								<textarea
+									id="nf-input"
+									bind:this={textareaEl}
+									class="textarea"
+									class:textarea--error={inputHasValidationError || exceedsMax}
+									rows="10"
+									bind:value={inputValue}
+									placeholder="Enter your text here..."
+									aria-invalid={inputHasValidationError || exceedsMax}
+									aria-describedby={validationMessage
+										? 'nf-char-count nf-validation'
+										: 'nf-char-count'}
+								></textarea>
+
+								<p
+									id="nf-char-count"
+									class="char-count"
+									class:char-count--error={charCountError ||
+										validationIssue === 'empty' ||
+										validationIssue === 'short' ||
+										validationIssue === 'long' ||
+										exceedsMax}
+									class:char-count--limit={atLimit}
+								>
+									{charCount}/{MAX_LENGTH} chars
+									<span class="char-count-hint">(min {MIN_LENGTH})</span>
+									{#if validationMessage}
+										<span id="nf-validation" class="sr-only" role="alert">
+											{validationMessage}
+										</span>
+									{/if}
+								</p>
+							</div>
+
+							<div class="tone-section">
+								<label for="nf-tone">Tone</label>
+								<select id="nf-tone" bind:value={selectedTone}>
+									{#each TONES as item (item.value)}
+										<option value={item.value}>{item.label}</option>
+									{/each}
+								</select>
+							</div>
+
+							<div class="actions">
+								<button
+									type="button"
+									class="btn btn-primary"
+									disabled={generating}
+									aria-busy={generating}
+									onclick={debouncedGenerate}
+								>
+									Generate
+								</button>
+								<span
+									class="spinner-host"
+									class:spinner-host--active={generating}
+									role="status"
+									aria-live="polite"
+									aria-label={generating ? 'Generating...' : undefined}
+								>
+									<svg
+										class="spinner-svg"
+										xmlns="http://www.w3.org/2000/svg"
+										width="20"
+										height="20"
+										viewBox="0 0 24 24"
+										fill="none"
+										aria-hidden="true"
+									>
+										<circle
+											class="spinner-track"
+											cx="12"
+											cy="12"
+											r="10"
+											stroke="currentColor"
+											stroke-width="3"
+											fill="none"
+										/>
+										<path
+											d="M12 2a10 10 0 0 1 10 10"
+											stroke="currentColor"
+											stroke-width="3"
+											stroke-linecap="round"
+											fill="none"
+										/>
+									</svg>
+								</span>
+							</div>
+
+							{#if metaLines.length > 0}
+								<div class="meta" role="status" aria-live="polite">
+									{#each metaLines as line, i (i)}
+										<div class="meta-line">{line}</div>
 									{/each}
 								</div>
-							</div>
-
-							<textarea
-								id="nf-input"
-								bind:this={textareaEl}
-								class="textarea"
-								class:textarea--error={inputHasValidationError || exceedsMax}
-								rows="10"
-								bind:value={inputValue}
-								placeholder="Enter your text here..."
-								aria-invalid={inputHasValidationError || exceedsMax}
-								aria-describedby={validationMessage
-									? 'nf-char-count nf-validation'
-									: 'nf-char-count'}
-							></textarea>
-
-							<p
-								id="nf-char-count"
-								class="char-count"
-								class:char-count--error={charCountError ||
-									validationIssue === 'empty' ||
-									validationIssue === 'short' ||
-									validationIssue === 'long' ||
-									exceedsMax}
-								class:char-count--limit={atLimit}
-							>
-								{charCount}/{MAX_LENGTH} chars
-								<span class="char-count-hint">(min {MIN_LENGTH})</span>
-								{#if validationMessage}
-									<span id="nf-validation" class="sr-only" role="alert">
-										{validationMessage}
-									</span>
-								{/if}
-							</p>
+							{/if}
 						</div>
+					</div>
 
-						<div class="tone-section">
-							<label for="nf-tone">Tone</label>
-							<select id="nf-tone" bind:value={selectedTone}>
-								{#each TONES as item (item.value)}
-									<option value={item.value}>{item.label}</option>
-								{/each}
-							</select>
-						</div>
-
-						<div class="actions">
-							<button
-								type="button"
-								class="btn btn-primary"
-								disabled={generating}
-								aria-busy={generating}
-								onclick={debouncedGenerate}
-							>
-								Generate
-							</button>
-							<span
-								class="spinner-host"
-								class:spinner-host--active={generating}
-								role="status"
-								aria-live="polite"
-								aria-label={generating ? 'Generating...' : undefined}
-							>
-								<svg
-									class="spinner-svg"
-									xmlns="http://www.w3.org/2000/svg"
-									width="20"
-									height="20"
-									viewBox="0 0 24 24"
-									fill="none"
-									aria-hidden="true"
+					<div class="column-right">
+						<div class="panel panel--sticky">
+							<div class="output-section">
+								<div class="output-header">
+									<span id="nf-output-title" class="output-title">Output</span>
+									<button type="button" class="btn btn-secondary" onclick={handleCopy}>
+										<span class="copy-label-wrap">
+											{copyShowingCopied ? 'Copied!' : 'Copy'}
+										</span>
+									</button>
+								</div>
+								<div
+									id="nf-output"
+									class="output"
+									role="region"
+									aria-labelledby="nf-output-title"
+									aria-live="polite"
 								>
-									<circle
-										class="spinner-track"
-										cx="12"
-										cy="12"
-										r="10"
-										stroke="currentColor"
-										stroke-width="3"
-										fill="none"
-									/>
-									<path
-										d="M12 2a10 10 0 0 1 10 10"
-										stroke="currentColor"
-										stroke-width="3"
-										stroke-linecap="round"
-										fill="none"
-									/>
-								</svg>
-							</span>
-						</div>
-
-						{#if metaLines.length > 0}
-							<div class="meta" role="status" aria-live="polite">
-								{#each metaLines as line, i (i)}
-									<div class="meta-line">{line}</div>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				</div>
-
-				<div class="column-right">
-					<div class="panel panel--sticky">
-						<div class="output-section">
-							<div class="output-header">
-								<span id="nf-output-title" class="output-title">Output</span>
-								<button type="button" class="btn btn-secondary" onclick={handleCopy}>
-									<span class="copy-label-wrap">
-										{copyShowingCopied ? 'Copied!' : 'Copy'}
-									</span>
-								</button>
-							</div>
-							<div
-								id="nf-output"
-								class="output"
-								role="region"
-								aria-labelledby="nf-output-title"
-								aria-live="polite"
-							>
-								{#if hasOutput}
-									{#if outputIsHtml}
-										<div class="output-html">{@html outputHtml}</div>
+									{#if hasOutput}
+										{#if outputIsHtml}
+											<div class="output-html">{@html outputHtml}</div>
+										{:else}
+											<div class="output-text">{outputHtml}</div>
+										{/if}
 									{:else}
-										<div class="output-text">{outputHtml}</div>
+										<span class="output-placeholder" aria-hidden="true">
+											Generated output will appear here...
+										</span>
 									{/if}
-								{:else}
-									<span class="output-placeholder" aria-hidden="true">
-										Generated output will appear here...
-									</span>
-								{/if}
+								</div>
 							</div>
 						</div>
 					</div>
 				</div>
-			</div>
-		{/if}
-	</main>
-
-	{#if showSettings}
-		<Settings {settings} onSave={handleSettingsSave} onClose={() => (showSettings = false)} />
+			{/if}
+		</main>
 	{/if}
 
 	{#if noticeVisible}

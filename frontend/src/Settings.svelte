@@ -4,7 +4,7 @@
 
 	let { settings, onSave, onClose } = $props();
 
-	// Seed the form from the incoming settings. The modal is remounted on each
+	// Seed the form from the incoming settings. The page is remounted on each
 	// open, so this intentionally captures the initial values only. The stored
 	// API key is never returned by the backend; leaving the field blank keeps it.
 	// svelte-ignore state_referenced_locally
@@ -103,6 +103,11 @@
 			} else {
 				listOpen = false;
 			}
+		} else if (e.key === 'Escape') {
+			if (listOpen) {
+				e.preventDefault();
+				listOpen = false;
+			}
 		} else if (e.key === 'Tab') {
 			listOpen = false;
 		}
@@ -163,36 +168,18 @@
 		await saveSettings(updated);
 		onSave(updated);
 	}
-
-	function handleKeydown(e) {
-		if (e.key !== 'Escape') return;
-		if (listOpen) {
-			listOpen = false;
-			return;
-		}
-		onClose();
-	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} onclick={handleWindowClick} />
+<svelte:window onclick={handleWindowClick} />
 
-<!-- Backdrop click dismisses the modal; Escape is already handled on the window. -->
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<div
-	class="overlay"
-	onclick={(e) => e.target === e.currentTarget && onClose()}
-	role="dialog"
-	aria-modal="true"
-	aria-labelledby="settings-title"
-	tabindex="-1"
->
-	<div class="modal">
-		<div class="modal-header">
-			<h2 id="settings-title" class="modal-title">Settings</h2>
-			<button class="close-btn" onclick={onClose} aria-label="Close settings">✕</button>
-		</div>
+<main class="page">
+	<div class="panel">
+		<header class="page-header">
+			<button type="button" class="btn btn-secondary" onclick={onClose}>← Back</button>
+			<h1 id="settings-title" class="page-title">Settings</h1>
+		</header>
 
-		<div class="modal-body">
+		<div class="page-body">
 			<div class="field">
 				<label for="endpoint">Endpoint URL</label>
 				<input
@@ -324,7 +311,7 @@
 			{/if}
 		</div>
 
-		<div class="modal-footer">
+		<div class="form-actions">
 			<button type="button" class="btn btn-secondary" disabled={testing} onclick={handleTest}>
 				{testing ? 'Testing…' : 'Test connection'}
 			</button>
@@ -334,62 +321,39 @@
 			</div>
 		</div>
 	</div>
-</div>
+</main>
 
 <style>
-	.overlay {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.5);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		z-index: 9999;
-		padding: 1rem;
+	.page {
+		width: min(560px, calc(100% - 3rem));
+		margin: 1.5rem auto;
 	}
 
-	.modal {
+	.panel {
 		background: var(--color-surface);
-		border-radius: 6px;
-		box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
-		width: 100%;
-		max-width: 480px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		box-shadow: var(--shadow);
 	}
 
-	.modal-header {
+	.page-header {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		gap: 0.75rem;
 		padding: 1.25rem 1.5rem 0;
 	}
 
-	.modal-title {
+	.page-title {
 		margin: 0;
 		font-size: 1rem;
 		font-weight: 600;
 	}
 
-	.close-btn {
-		background: none;
-		border: none;
-		cursor: pointer;
-		padding: 0.25rem 0.4rem;
-		color: var(--color-text-muted);
-		font-size: 1rem;
-		line-height: 1;
-		border-radius: var(--radius);
-	}
-
-	.close-btn:hover {
-		color: var(--color-text);
-		background: var(--color-bg);
-	}
-
-	.modal-body {
+	.page-body {
 		padding: 1.25rem 1.5rem;
 	}
 
-	.modal-footer {
+	.form-actions {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
