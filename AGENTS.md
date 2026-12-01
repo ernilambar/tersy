@@ -1,34 +1,75 @@
 # AGENTS.md
 
-This file provides guidance to coding agents working with code in this repository.
+## Overview
+
+Nota is a macOS desktop app for proofreading and rewriting text through any OpenAI-compatible API. The UI is Svelte 5 + Vite running inside a Wails 3 WebView; the backend is Go, and the product ships as a native `.app`/`.dmg`. Apple Silicon and macOS 15+ only.
+
+## Setup
+
+Requirements: macOS 15+ on Apple Silicon, Go 1.26+, Node.js, pnpm, the Wails 3 CLI, and Xcode Command Line Tools.
+
+```bash
+go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+cd frontend && pnpm install && cd ..
+wails3 generate bindings
+```
+
+Runtime configuration is entered in the app's Settings screen and stored at `~/Library/Application Support/com.nilambar.nota/settings.json`. There are no environment variables or `.env` files.
 
 ## Commands
 
 ```bash
-pnpm run app:dev      # Tauri dev: Vite dev server + Rust backend in a native window
-pnpm run app:build    # Build + bundle as Nota.app / Nota.dmg
-pnpm run dev          # Vite dev server only (no Rust backend)
-pnpm run build        # Vite production build → dist/
+# Run the native app with hot reload (Go + Vite)
+wails3 dev
+
+# Build and bundle the macOS .app
+wails3 task package
+
+# Build and bundle both .app and .dmg
+wails3 task package:dmg
+
+# Build the frontend only
+cd frontend && pnpm run build
+
+# Tests (none exist yet; this succeeds once tests are added)
+go test ./...
+
+# Static analysis (no linter is configured)
+go vet ./...
+
+# Format Go sources
+go fmt ./...
+
+# Regenerate bindings after changing exported Go service methods or types
+wails3 generate bindings -clean=true -time-type=Date
+
+# Hot-reload development loop
+./scripts/dev.sh
+
+# Quality gate + release artifacts in dist/
+./scripts/bundle.sh
 ```
 
-There are no lint or test commands configured.
+## Conventions
 
-## Architecture
+- **Two-process boundary.** Go owns all filesystem, network, and settings access. The frontend talks to the backend only through generated bindings in `frontend/bindings/`; never use `fetch` or an HTTP client from `frontend/src`. Never hand-edit generated bindings.
+- **Settings have one owner.** `frontend/src/lib/settings.js` is the only persistence entry point. `settings.go` owns the JSON file, the blank-API-key merge behavior, and `0700`/`0600` permissions. API keys stay in the Go process.
+- **OpenAI-compatible contract.** Requests go to `{endpoint}/chat/completions`; responses must expose `choices[].message.content`, `usage`, and `model`. Endpoint normalization (trailing slash, already-suffixed path) lives in `api.go`.
+- **Platform scope.** Keep builds and code paths to macOS 15+ on arm64. Do not add Windows, Linux, Intel, or universal targets.
+- **Style.** Follow `.editorconfig`: tabs, LF endings, final newline. Use pnpm only; the lockfile is `frontend/pnpm-lock.yaml`, and `npm`/`yarn` are not supported.
 
-This is a **Tauri 2 desktop app** — a Svelte 5 SPA running in the platform WebView, backed by a Rust process, bundled as a native macOS app.
+## Quality gate
 
-**Two-process mental model:**
-- `src-tauri/src/main.rs` — Rust backend. Owns all filesystem access and network calls. Exposes three commands via `invoke_handler`: `get_settings`, `save_settings`, and `generate`.
-- `src/` — Svelte 5 frontend (compiled by Vite). Runs in the WebView and talks to the backend **only** through `invoke()` from `@tauri-apps/api/core`. There is no HTTP server and no `fetch` to a local API.
+Run this sequence from the repository root after every change, and confirm each command exits `0` before declaring the task complete:
 
-**Why this matters:** The WebView has no persistent storage. All persistence goes through the Rust commands, which write to the Tauri app config dir (`~/Library/Application Support/com.nilambar.nota/settings.json`).
+```bash
+cd frontend && pnpm install --frozen-lockfile && cd ..
+wails3 generate bindings -clean=true -time-type=Date
+go fmt ./...
+go vet ./...
+go test ./...
+cd frontend && pnpm run build
+wails3 task package
+```
 
-## Settings flow
-
-`src/lib/settings.js` is the only file that touches persistence. `loadSettings()` and `saveSettings()` are async and call `invoke('get_settings')` / `invoke('save_settings')`. `App.svelte` loads settings in `onMount`; `Settings.svelte` saves on form submit.
-
-## API integration
-
-`App.svelte` calls `invoke('generate', { request: { input, tone, mode } })`. The Rust `generate` command reads the stored settings itself, builds the system/user prompts for the chosen mode (proofread or email), then POSTs to `{endpoint}/chat/completions` with a Bearer token via `reqwest`. Keeping the request in Rust avoids WebView CORS restrictions and keeps the API key out of JavaScript.
-
-The endpoint must be OpenAI-compatible and return `{ choices: [{ message: { content } }], usage, model }`; Rust maps this to `{ ok, output, meta }` (or `{ ok: false, message }`). The `meta` shape is rendered by `buildGenerationMetaLines()` in `src/lib/utils.js`.
+`wails3 task package` is the end-to-end check: it runs `go mod tidy`, regenerates bindings, builds the frontend and Go binary, and ad-hoc signs `bin/nota.app` as an Apple Silicon app. `./scripts/bundle.sh` runs this gate and then writes the release artifacts to `dist/`. A change is not complete until this passes.

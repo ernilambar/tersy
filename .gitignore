@@ -38,8 +38,12 @@ Thumbs.db
 *~
 
 # Project folders
-/build/
 /deploy/
 /dist/
 /node_modules/
 /vendor/
+/bin/
+.task/
+.wails/
+frontend/dist/
+frontend/node_modules/
