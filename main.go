@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"log"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -12,7 +13,8 @@ import (
 var assets embed.FS
 
 func main() {
-	width, height := windowDimensions(readWindowState())
+	state := readWindowState()
+	width, height := windowDimensions(state)
 
 	app := application.New(application.Options{
 		Name:        "Nota",
@@ -30,7 +32,7 @@ func main() {
 
 	app.Menu.Set(buildMenu(app))
 
-	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
+	windowOptions := application.WebviewWindowOptions{
 		Name:      "main",
 		Title:     "Nota",
 		Width:     width,
@@ -38,17 +40,50 @@ func main() {
 		MinWidth:  minWindowWidth,
 		MinHeight: minWindowHeight,
 		URL:       "/",
+	}
+	if state.HasPosition {
+		windowOptions.InitialPosition = application.WindowXY
+		windowOptions.X = state.X
+		windowOptions.Y = state.Y
+	}
+	window := app.Window.NewWithOptions(windowOptions)
+	if state.HasPosition {
+		app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+			ensureWindowOnScreen(app, window)
+		})
+	}
+
+	// macOS animates fullscreen for longer than the save delay, so ignore
+	// bounds for the whole transition rather than trusting IsFullscreen.
+	var inFullscreen atomic.Bool
+	window.OnWindowEvent(events.Mac.WindowWillEnterFullScreen, func(*application.WindowEvent) {
+		inFullscreen.Store(true)
+	})
+	window.OnWindowEvent(events.Mac.WindowDidExitFullScreen, func(*application.WindowEvent) {
+		inFullscreen.Store(false)
 	})
 
-	tracker := &windowSizeTracker{}
-	window.OnWindowEvent(events.Common.WindowDidResize, func(*application.WindowEvent) {
-		if window.IsMaximised() || window.IsFullscreen() {
-			return
+	tracker := newWindowStateTracker(state, func() (WindowState, bool) {
+		if inFullscreen.Load() || window.IsMinimised() || window.IsMaximised() || window.IsFullscreen() {
+			return WindowState{}, false
 		}
-		tracker.record(window.Size())
+		bounds := window.Bounds()
+		return WindowState{
+			Width:       bounds.Width,
+			Height:      bounds.Height,
+			X:           bounds.X,
+			Y:           bounds.Y,
+			HasPosition: true,
+		}, true
+	})
+	window.OnWindowEvent(events.Common.WindowDidResize, func(*application.WindowEvent) {
+		tracker.schedule()
+	})
+	window.OnWindowEvent(events.Common.WindowDidMove, func(*application.WindowEvent) {
+		tracker.schedule()
 	})
 	window.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
-		tracker.flush()
+		tracker.settle()
 	})
 	app.OnShutdown(tracker.flush)
 
