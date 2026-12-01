@@ -1,36 +1,50 @@
 # Nota
 
-A macOS desktop app for proofreading and rewriting text via an OpenAI-compatible API (OpenAI or any compatible/local LLM server). The UI is Svelte 5 + Vite, the backend is Rust (Tauri 2), and it bundles as a native `.app` / `.dmg`.
+A macOS desktop app for proofreading and rewriting text via an OpenAI-compatible API (OpenAI or any compatible/local LLM server). The UI is Svelte 5 + Vite, the backend is Go (Wails 3), and it bundles as a native `.app` / `.dmg`.
+
+Nota supports Apple Silicon Macs running macOS 15 or newer. Intel Macs and other operating systems are not supported.
 
 ## Requirements
 
-- [Rust](https://rustup.rs/) (stable toolchain, `cargo` on PATH)
+- [Go](https://go.dev/) 1.26 or newer
+- [Wails 3 CLI](https://v3.wails.io/) (`wails3` on PATH)
 - Node.js
 - [pnpm](https://pnpm.io/) (this project uses pnpm)
+- Apple Silicon Mac running macOS 15 or newer
 - Xcode Command Line Tools (needed to bundle for macOS)
+
+Install the Wails CLI if needed:
+
+```bash
+go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+```
 
 ## Setup
 
 ```bash
-pnpm install
+cd frontend && pnpm install && cd ..
 ```
 
 ## Development
 
 ```bash
-pnpm run app:dev     # native window with hot reload (Vite + Rust backend)
+wails3 dev          # native window with hot reload (Vite + Go backend)
 ```
 
-To run the frontend alone in a browser (no Rust backend — `invoke` calls will fail):
+`wails3 dev` generates the bindings, builds the Go backend, and starts the Vite dev server.
+
+To run the frontend alone in a browser (no Go backend — bindings will fail at runtime):
 
 ```bash
-pnpm run dev
+wails3 generate bindings
+cd frontend && pnpm dev
 ```
 
 ## Package as macOS app
 
 ```bash
-pnpm run app:build   # → src-tauri/target/release/bundle/{macos,dmg}
+wails3 task package       # → bin/nota.app
+wails3 task package:dmg   # → bin/nota.app + bin/nota.dmg
 ```
 
 ## Configuration
@@ -49,40 +63,50 @@ Settings are saved to `~/Library/Application Support/com.nilambar.nota/settings.
 
 | Path | Purpose |
 |------|---------|
-| `src/` | Svelte 5 frontend (Vite) |
-| `src-tauri/src/main.rs` | Rust backend — `get_settings`, `save_settings`, `generate` |
-| `src-tauri/tauri.conf.json` | Tauri app, window, and bundle configuration |
-| `assets/icon.png` | Source icon (1024×1024); regenerate with `npx tauri icon assets/icon.png` |
+| `frontend/src/` | Svelte 5 frontend |
+| `frontend/bindings/` | Generated JS bindings for the Go service (do not edit) |
+| `main.go` | Wails application entrypoint and window setup |
+| `service.go` | Bound service: `GetSettings`, `SaveSettings`, `ListModels`, `TestConnection`, `Generate` |
+| `api.go` | HTTP client, endpoint URL handling, response metadata |
+| `prompts.go` | Proofread and email prompts, tone instructions |
+| `settings.go` | Settings persistence and file permissions |
+| `build/config.yml` | Wails app metadata and dev-mode configuration |
+| `build/darwin/` | macOS plists, icon, and packaging assets |
+| `assets/icon.png` | Source icon (1024×1024); also copied to `build/appicon.png` |
 
 ## Contributing
 
 Contributions are welcome.
 
 1. Fork the repository and create a branch off `main`.
-2. Install dependencies with `pnpm install`.
+2. Install dependencies with `cd frontend && pnpm install`.
 3. Make your changes.
-4. Test your changes before opening a pull request. The best check is to run the real macOS app — native window, Rust backend, settings persistence, and the `invoke()` calls all included:
+4. Test your changes before opening a pull request. The best check is to run the real macOS app — native window, Go backend, settings persistence, and the generated bindings all included:
 
    ```bash
-   pnpm run app:dev
+   wails3 dev
    ```
 
    Confirm it still packages as a macOS app:
 
    ```bash
-   pnpm run app:build   # → src-tauri/target/release/bundle/{macos,dmg}
+   wails3 task package
    ```
 
-   For a frontend-only check without the native window, use `pnpm run build`.
+   For a frontend-only check without the native window, use `cd frontend && pnpm run build`.
 
 5. Open a pull request against `main`.
 
 **Notes**
 
-- Use pnpm, not npm — the lockfile is `pnpm-lock.yaml`.
-- `pnpm run app:dev` and `pnpm run app:build` need the Rust toolchain and Xcode Command Line Tools (see [Requirements](#requirements)).
+- Use pnpm, not npm — the lockfile is `frontend/pnpm-lock.yaml`.
+- Regenerate bindings after changing exported Go service methods or types:
+
+  ```bash
+  wails3 generate bindings
+  ```
+
 - There are no lint or test commands configured; the run and build checks above are the validation.
-- The proofread and email prompts live in `src-tauri/src/main.rs`.
 
 ## License
 

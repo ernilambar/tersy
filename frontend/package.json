@@ -1,0 +1,36 @@
+{
+	"name": "nota",
+	"version": "1.0.0",
+	"description": "Proofread and rewrite text via an OpenAI-compatible API",
+	"keywords": [
+		"wails",
+		"svelte",
+		"desktop",
+		"proofread",
+		"writing",
+		"openai",
+		"llm"
+	],
+	"license": "MIT",
+	"author": "Nilambar Sharma <nilambar@outlook.com>",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ernilambar/nota.git"
+	},
+	"type": "module",
+	"private": true,
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build --mode production",
+		"build:dev": "vite build --minify false --mode development",
+		"preview": "vite preview"
+	},
+	"dependencies": {
+		"@wailsio/runtime": "3.1.0"
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "^7.1.2",
+		"svelte": "^5.55.5",
+		"vite": "^8.0.12"
+	}
+}
