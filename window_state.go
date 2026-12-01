@@ -28,6 +28,8 @@ type WindowState struct {
 	X           int  `json:"x"`
 	Y           int  `json:"y"`
 	HasPosition bool `json:"hasPosition"`
+	Maximised   bool `json:"maximised"`
+	Fullscreen  bool `json:"fullscreen"`
 }
 
 func windowStatePath() (string, error) {
@@ -131,8 +133,9 @@ func titleBarVisible(window, area application.Rect) bool {
 
 // windowStateTracker debounces window state writes. Bounds are sampled once
 // events settle, not per event, so frames from zoom animations never land on
-// disk; the sampler rejects non-normal (minimised, zoomed, fullscreen) states
-// and the last normal bounds are kept instead.
+// disk. Zoomed and fullscreen samples only update the mode flags so the last
+// normal bounds survive as the restore size; the sampler rejects minimised
+// states outright.
 type windowStateTracker struct {
 	mu     sync.Mutex
 	state  WindowState
@@ -154,14 +157,18 @@ func (t *windowStateTracker) schedule() {
 	t.timer = time.AfterFunc(windowStateSaveDelay, t.settle)
 }
 
-// settle samples the current bounds, keeps them if they are normal, and
-// writes the result.
+// settle samples the current state, keeps normal bounds or just the mode
+// flags for zoomed/fullscreen windows, and writes the result.
 func (t *windowStateTracker) settle() {
 	// Sample outside the lock: it dispatches to the main thread.
 	state, ok := t.sample()
 	t.mu.Lock()
-	if ok && state.Width > 0 && state.Height > 0 {
-		t.state = state
+	if ok {
+		if state.Maximised || state.Fullscreen {
+			t.state.Maximised, t.state.Fullscreen = state.Maximised, state.Fullscreen
+		} else if state.Width > 0 && state.Height > 0 {
+			t.state = state
+		}
 	}
 	t.mu.Unlock()
 	t.flush()

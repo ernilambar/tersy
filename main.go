@@ -46,6 +46,12 @@ func main() {
 		windowOptions.X = state.X
 		windowOptions.Y = state.Y
 	}
+	switch {
+	case state.Fullscreen:
+		windowOptions.StartState = application.WindowStateFullscreen
+	case state.Maximised:
+		windowOptions.StartState = application.WindowStateMaximised
+	}
 	window := app.Window.NewWithOptions(windowOptions)
 	if state.HasPosition {
 		app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
@@ -64,8 +70,14 @@ func main() {
 	})
 
 	tracker := newWindowStateTracker(state, func() (WindowState, bool) {
-		if inFullscreen.Load() || window.IsMinimised() || window.IsMaximised() || window.IsFullscreen() {
+		if window.IsMinimised() {
 			return WindowState{}, false
+		}
+		if inFullscreen.Load() || window.IsFullscreen() {
+			return WindowState{Fullscreen: true}, true
+		}
+		if window.IsMaximised() {
+			return WindowState{Maximised: true}, true
 		}
 		bounds := window.Bounds()
 		return WindowState{
