@@ -172,14 +172,18 @@
 
 <svelte:window onclick={handleWindowClick} />
 
-<main class="page">
-	<div class="panel">
-		<header class="page-header">
-			<button type="button" class="btn btn-secondary" onclick={onClose}>← Back</button>
-			<h1 id="settings-title" class="page-title">Settings</h1>
-		</header>
+<div class="page">
+	<header class="page-header">
+		<button type="button" class="btn btn-ghost back" onclick={onClose}>
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+			Back
+		</button>
+		<h1 id="settings-title" class="page-title">Settings</h1>
+	</header>
 
-		<div class="page-body">
+	<main class="page-body">
+		<h2 class="group-title">Connection</h2>
+		<div class="group">
 			<div class="field">
 				<label for="endpoint">Endpoint URL</label>
 				<input
@@ -295,24 +299,26 @@
 				{/if}
 			</div>
 
-			{#if error}
-				<p class="form-error" role="alert">{error}</p>
-			{/if}
-
-			{#if testResult}
-				<p
-					class="form-status"
-					class:form-status--ok={testResult.ok}
-					class:form-status--error={!testResult.ok}
-					role="status"
-				>
-					{testResult.message}
-				</p>
-			{/if}
 		</div>
+
+		{#if error}
+			<p class="form-status form-status--error" role="alert">{error}</p>
+		{/if}
+
+		{#if testResult}
+			<p
+				class="form-status"
+				class:form-status--ok={testResult.ok}
+				class:form-status--error={!testResult.ok}
+				role="status"
+			>
+				{testResult.message}
+			</p>
+		{/if}
 
 		<div class="form-actions">
 			<button type="button" class="btn btn-secondary" disabled={testing} onclick={handleTest}>
+				{#if testing}<span class="spinner" aria-hidden="true"></span>{/if}
 				{testing ? 'Testing…' : 'Test connection'}
 			</button>
 			<div class="footer-actions">
@@ -320,69 +326,80 @@
 				<button type="button" class="btn btn-primary" onclick={handleSave}>Save</button>
 			</div>
 		</div>
-	</div>
-</main>
+	</main>
+</div>
 
 <style>
 	.page {
-		width: min(560px, calc(100% - 3rem));
-		margin: 1.5rem auto;
-	}
-
-	.panel {
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		box-shadow: var(--shadow);
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
 	}
 
 	.page-header {
+		position: relative;
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
-		padding: 1.25rem 1.5rem 0;
+		justify-content: center;
+		height: 49px;
+		padding: 0 1rem;
+		border-bottom: 1px solid var(--color-hairline);
+	}
+
+	.back {
+		position: absolute;
+		left: 0.75rem;
+		gap: 0.2rem;
+		padding-left: 0.4rem;
 	}
 
 	.page-title {
 		margin: 0;
-		font-size: 1rem;
+		font-size: 13px;
 		font-weight: 600;
 	}
 
 	.page-body {
-		padding: 1.25rem 1.5rem;
+		flex: 1;
+		overflow-y: auto;
+		width: 100%;
+		max-width: 600px;
+		margin: 0 auto;
+		padding: 1.75rem 1.5rem 2rem;
 	}
 
-	.form-actions {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0 1.5rem 1.5rem;
+	.group-title {
+		margin: 0 0 0.5rem 0.25rem;
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--color-text-muted);
 	}
 
-	.footer-actions {
-		display: flex;
-		gap: 0.75rem;
+	.group {
+		border-radius: var(--radius-lg);
+		background: var(--color-bg-subtle);
+		box-shadow: inset 0 0 0 1px var(--color-hairline);
 	}
 
 	.field {
-		margin-bottom: 1.25rem;
+		padding: 0.875rem 1rem;
 	}
 
-	.field:last-of-type {
-		margin-bottom: 0;
+	.field + .field {
+		border-top: 1px solid var(--color-hairline);
 	}
 
 	.field label {
 		display: block;
-		font-weight: 600;
-		font-size: 13px;
-		margin-bottom: 0.35rem;
+		margin-bottom: 0.4rem;
+		font-weight: 500;
 	}
 
 	.field-note {
-		margin: 0.35rem 0 0;
+		margin: 0.4rem 0 0;
 		font-size: 12px;
 		color: var(--color-text-muted);
 	}
@@ -395,130 +412,94 @@
 		position: relative;
 	}
 
-	.model-row {
+	.model-row,
+	.password-wrap {
 		display: flex;
+		gap: 0.5rem;
 	}
 
-	.model-row .input {
+	.model-row .input,
+	.password-wrap .input {
 		flex: 1 1 auto;
 		min-width: 0;
-		border-radius: var(--radius) 0 0 var(--radius);
-		border-right: none;
 	}
 
-	.load-btn {
+	.load-btn,
+	.toggle-btn {
 		flex-shrink: 0;
+		min-width: 4.5rem;
+		height: 30px;
 		padding: 0 0.75rem;
-		border: 1px solid var(--color-border);
-		border-left: none;
-		border-radius: 0 var(--radius) var(--radius) 0;
-		background: var(--color-bg);
+		border: none;
+		border-radius: var(--radius-sm);
+		background: var(--color-control);
+		color: var(--color-text);
 		font-size: 12px;
 		font-family: inherit;
-		color: var(--color-text-muted);
 		cursor: pointer;
 		white-space: nowrap;
+		transition: background-color 0.15s var(--ease);
 	}
 
-	.load-btn:hover:not(:disabled) {
-		color: var(--color-text);
+	.load-btn:hover:not(:disabled),
+	.toggle-btn:hover {
+		background: var(--color-control-hover);
+	}
+
+	.load-btn:focus-visible,
+	.toggle-btn:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px var(--color-focus);
 	}
 
 	.load-btn:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
+		opacity: 0.5;
+		cursor: default;
 	}
 
 	.model-list {
 		position: absolute;
-		top: calc(100% + 2px);
+		top: calc(100% + 4px);
 		left: 0;
 		right: 0;
 		z-index: 20;
 		margin: 0;
-		padding: 0.25rem 0;
+		padding: 0.3rem;
 		list-style: none;
-		max-height: 220px;
+		max-height: 240px;
 		overflow-y: auto;
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
+		background: var(--color-bg-elevated);
 		border-radius: var(--radius);
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+		box-shadow: var(--shadow-float);
 	}
 
 	.model-option {
-		padding: 0.4rem 0.625rem;
-		font-size: 13px;
+		padding: 0.35rem 0.55rem;
+		border-radius: 5px;
 		cursor: pointer;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 
-	.model-option:hover,
-	.model-option--active {
-		background: var(--color-bg);
+	.model-option:hover {
+		background: var(--color-control);
+	}
+
+	.model-option--active,
+	.model-option--active:hover {
+		background: var(--color-primary);
+		color: #fff;
 	}
 
 	.model-list-more {
-		padding: 0.4rem 0.625rem;
+		padding: 0.35rem 0.55rem;
 		font-size: 12px;
-		font-style: italic;
 		color: var(--color-text-muted);
-	}
-
-	.input {
-		width: 100%;
-		padding: 0.5rem 0.625rem;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		font-size: 13px;
-		font-family: inherit;
-		color: var(--color-text);
-		background: var(--color-surface);
-	}
-
-	.input:focus {
-		outline: none;
-		border-color: var(--color-primary);
-		box-shadow: 0 0 0 1px var(--color-primary);
-	}
-
-	.password-wrap {
-		display: flex;
-	}
-
-	.password-wrap .input {
-		border-radius: var(--radius) 0 0 var(--radius);
-		border-right: none;
-	}
-
-	.toggle-btn {
-		padding: 0 0.75rem;
-		border: 1px solid var(--color-border);
-		border-left: none;
-		border-radius: 0 var(--radius) var(--radius) 0;
-		background: var(--color-bg);
-		font-size: 12px;
-		font-family: inherit;
-		color: var(--color-text-muted);
-		cursor: pointer;
-		white-space: nowrap;
-	}
-
-	.toggle-btn:hover {
-		color: var(--color-text);
-	}
-
-	.form-error {
-		margin: 0.75rem 0 0;
-		font-size: 13px;
-		color: var(--color-error);
 	}
 
 	.form-status {
-		margin: 0.75rem 0 0;
-		font-size: 13px;
+		margin: 0.875rem 0.25rem 0;
 		line-height: 1.4;
 		word-break: break-word;
 	}
@@ -531,38 +512,16 @@
 		color: var(--color-error);
 	}
 
-	.btn {
-		display: inline-flex;
+	.form-actions {
+		display: flex;
 		align-items: center;
-		justify-content: center;
-		padding: 0.5rem 1rem;
-		border: 1px solid transparent;
-		border-radius: var(--radius);
-		font-size: 13px;
-		font-weight: 500;
-		font-family: inherit;
-		cursor: pointer;
-		transition: all 0.15s;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
 	}
 
-	.btn-primary {
-		background: var(--color-primary);
-		color: #fff;
-		border-color: var(--color-primary);
-	}
-
-	.btn-primary:hover {
-		background: var(--color-primary-hover);
-		border-color: var(--color-primary-hover);
-	}
-
-	.btn-secondary {
-		background: var(--color-surface);
-		color: var(--color-text);
-		border-color: var(--color-border);
-	}
-
-	.btn-secondary:hover {
-		background: var(--color-bg);
+	.footer-actions {
+		display: flex;
+		gap: 0.5rem;
 	}
 </style>
