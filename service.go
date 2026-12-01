@@ -56,11 +56,14 @@ func (s *NotaService) SaveSettings(settings Settings) error {
 }
 
 func (s *NotaService) ListModels(input ConnectionInput) ([]string, error) {
-	endpoint, apiKey, _, err := resolveConnection(input, false)
+	endpoint, apiKey, err := resolveConnection(input)
 	if err != nil {
 		return nil, err
 	}
+	return fetchModelIDs(endpoint, apiKey)
+}
 
+func fetchModelIDs(endpoint, apiKey string) ([]string, error) {
 	ok, body, err := doJSON(http.MethodGet, modelsURL(endpoint), apiKey, nil)
 	if err != nil {
 		return nil, networkError(err)
@@ -77,9 +80,20 @@ func (s *NotaService) ListModels(input ConnectionInput) ([]string, error) {
 }
 
 func (s *NotaService) TestConnection(input ConnectionInput) (TestResult, error) {
-	endpoint, apiKey, model, err := resolveConnection(input, true)
+	endpoint, apiKey, err := resolveConnection(input)
 	if err != nil {
 		return TestResult{}, err
+	}
+
+	model := strings.TrimSpace(input.Model)
+	if model == "" {
+		if _, err := fetchModelIDs(endpoint, apiKey); err != nil {
+			return TestResult{OK: false, Message: err.Error()}, nil
+		}
+		return TestResult{
+			OK:      true,
+			Message: "Connected successfully. Pick a model from the list.",
+		}, nil
 	}
 
 	ok, body, err := doJSON(http.MethodPost, chatCompletionsURL(endpoint), apiKey, map[string]any{
@@ -142,7 +156,7 @@ func (s *NotaService) Generate(request GenerateRequest) (GenerateResult, error) 
 	}, nil
 }
 
-func resolveConnection(input ConnectionInput, requireModel bool) (string, string, string, error) {
+func resolveConnection(input ConnectionInput) (string, string, error) {
 	stored := readSettings()
 
 	endpoint := strings.TrimSpace(input.Endpoint)
@@ -153,20 +167,13 @@ func resolveConnection(input ConnectionInput, requireModel bool) (string, string
 	if apiKey == "" {
 		apiKey = strings.TrimSpace(stored.APIKey)
 	}
-	model := strings.TrimSpace(input.Model)
-	if model == "" {
-		model = strings.TrimSpace(stored.Model)
-	}
 
 	if endpoint == "" {
-		return "", "", "", errors.New("Endpoint URL is not set.")
+		return "", "", errors.New("Endpoint URL is not set.")
 	}
 	if apiKey == "" {
-		return "", "", "", errors.New("API key is not set.")
-	}
-	if requireModel && model == "" {
-		return "", "", "", errors.New("Model is not set.")
+		return "", "", errors.New("API key is not set.")
 	}
 
-	return endpoint, apiKey, model, nil
+	return endpoint, apiKey, nil
 }

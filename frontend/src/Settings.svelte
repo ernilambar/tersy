@@ -1,5 +1,4 @@
 <script>
-	import { onMount } from 'svelte';
 	import { saveSettings, listModels, testConnection } from './lib/settings.js';
 
 	let { settings, onSave, onClose } = $props();
@@ -28,6 +27,8 @@
 
 	/** @type {HTMLDivElement | undefined} */
 	let comboboxEl = $state();
+	/** @type {HTMLInputElement | undefined} */
+	let modelInputEl = $state();
 
 	const MAX_SUGGESTIONS = 100;
 
@@ -37,35 +38,48 @@
 		return models.filter((id) => id.toLowerCase().includes(query));
 	});
 	const visibleModels = $derived(filteredModels.slice(0, MAX_SUGGESTIONS));
-	const hiddenModelCount = $derived(Math.max(0, filteredModels.length - MAX_SUGGESTIONS));
-	const canLoadModels = $derived(Boolean(endpoint.trim()) && !modelsLoading);
+	let hiddenModelCount = $derived(Math.max(0, filteredModels.length - MAX_SUGGESTIONS));
+	const canFetchModels = $derived(
+		Boolean(endpoint.trim()) && Boolean(apiKey.trim() || settings.hasApiKey),
+	);
 
-	onMount(() => {
-		if (endpoint.trim() && settings.hasApiKey) loadModels({ silent: true });
-	});
+	/** Endpoint/key pair the current list was fetched for, so focus does not refetch. */
+	let modelsFor = '';
 
 	/**
-	 * Fetch model IDs from the endpoint. Form values win over stored ones, so a
-	 * not-yet-saved endpoint or key is still usable here.
-	 *
-	 * @param {Object} [options]
-	 * @param {boolean} [options.silent] Suppress the inline error (used on mount).
-	 * @param {boolean} [options.open] Open the suggestion list after loading.
+	 * Fetch model IDs from the endpoint unless they are already cached for this
+	 * endpoint/key pair. Runs lazily on model-field focus and after a successful
+	 * connection test; a failed fetch is non-blocking.
 	 */
-	async function loadModels({ silent = false, open = false } = {}) {
-		if (!endpoint.trim() || modelsLoading) return;
+	async function ensureModels() {
+		if (!canFetchModels || modelsLoading) return;
+		const key = `${endpoint.trim()}\n${apiKey.trim()}`;
+		if (modelsFor === key) return;
 		modelsLoading = true;
-		if (!silent) modelsError = '';
+		modelsError = '';
 		try {
 			const ids = await listModels({ endpoint: endpoint.trim(), apiKey: apiKey.trim() });
+			// Drop the response if the endpoint or key changed while it was in flight.
+			if (`${endpoint.trim()}\n${apiKey.trim()}` !== key) return;
 			models = ids;
-			modelsError = '';
-			if (open && ids.length) listOpen = true;
+			modelsFor = key;
 		} catch (err) {
-			if (!silent) modelsError = typeof err === 'string' ? err : 'Could not load models.';
+			if (`${endpoint.trim()}\n${apiKey.trim()}` !== key) return;
+			models = [];
+			modelsFor = '';
+			modelsError = typeof err === 'string' ? err : 'Could not load models.';
 		} finally {
 			modelsLoading = false;
 		}
+	}
+
+	async function handleModelFocus() {
+		if (models.length) {
+			listOpen = true;
+			return;
+		}
+		await ensureModels();
+		if (models.length) listOpen = true;
 	}
 
 	function selectModel(id) {
@@ -113,11 +127,20 @@
 		}
 	}
 
-	function handleEndpointInput() {
+	function invalidateConnection() {
 		testResult = null;
 		models = [];
+		modelsFor = '';
 		modelsError = '';
 		listOpen = false;
+	}
+
+	function handleEndpointInput() {
+		invalidateConnection();
+	}
+
+	function handleApiKeyInput() {
+		invalidateConnection();
 	}
 
 	/** Close the suggestion list when a click lands outside the combobox. */
@@ -127,9 +150,9 @@
 		}
 	}
 
-	function validateConnection() {
-		if (!endpoint.trim() || !model.trim()) {
-			error = 'Endpoint and model are required.';
+	function validateEndpointAndKey() {
+		if (!endpoint.trim()) {
+			error = 'Endpoint URL is required.';
 			return false;
 		}
 		if (!apiKey.trim() && !settings.hasApiKey) {
@@ -139,10 +162,19 @@
 		return true;
 	}
 
+	function validateConnection() {
+		if (!validateEndpointAndKey()) return false;
+		if (!model.trim()) {
+			error = 'Model is required.';
+			return false;
+		}
+		return true;
+	}
+
 	async function handleTest() {
 		error = '';
 		testResult = null;
-		if (!validateConnection()) return;
+		if (!validateEndpointAndKey()) return;
 		testing = true;
 		try {
 			testResult = await testConnection({
@@ -152,9 +184,14 @@
 			});
 		} catch (err) {
 			testResult = { ok: false, message: typeof err === 'string' ? err : 'Test failed.' };
-		} finally {
-			testing = false;
 		}
+		if (testResult?.ok) {
+			await ensureModels();
+			// A model-less test validated the endpoint and fetched the list;
+			// send the user straight to picking a model.
+			if (!model.trim() && models.length) modelInputEl?.focus();
+		}
+		testing = false;
 	}
 
 	async function handleSave() {
@@ -211,7 +248,7 @@
 						autocomplete="off"
 						placeholder={settings.hasApiKey ? '••••••••••••' : 'sk-...'}
 						spellcheck="false"
-						oninput={() => (testResult = null)}
+						oninput={handleApiKeyInput}
 					/>
 					<button
 						type="button"
@@ -230,37 +267,26 @@
 			<div class="field">
 				<label for="model">Model</label>
 				<div class="combobox" bind:this={comboboxEl}>
-					<div class="model-row">
-						<input
-							id="model"
-							class="input"
-							type="text"
-							bind:value={model}
-							placeholder="gpt-4o-mini"
-							spellcheck="false"
-							autocomplete="off"
-							role="combobox"
-							aria-expanded={listOpen}
-							aria-controls="model-list"
-							aria-autocomplete="list"
-							aria-activedescendant={activeIndex >= 0
-								? `model-option-${activeIndex}`
-								: undefined}
-							oninput={handleModelInput}
-							onfocus={() => {
-								if (models.length) listOpen = true;
-							}}
-							onkeydown={handleModelKeydown}
-						/>
-						<button
-							type="button"
-							class="load-btn"
-							disabled={!canLoadModels}
-							onclick={() => loadModels({ open: true })}
-						>
-							{modelsLoading ? 'Loading…' : models.length ? 'Refresh' : 'Load'}
-						</button>
-					</div>
+					<input
+						id="model"
+						class="input"
+						type="text"
+						bind:this={modelInputEl}
+						bind:value={model}
+						placeholder="gpt-4o-mini"
+						spellcheck="false"
+						autocomplete="off"
+						role="combobox"
+						aria-expanded={listOpen}
+						aria-controls="model-list"
+						aria-autocomplete="list"
+						aria-activedescendant={activeIndex >= 0
+							? `model-option-${activeIndex}`
+							: undefined}
+						oninput={handleModelInput}
+						onfocus={handleModelFocus}
+						onkeydown={handleModelKeydown}
+					/>
 
 					{#if listOpen && visibleModels.length}
 						<ul id="model-list" class="model-list" role="listbox" aria-label="Available models">
@@ -289,14 +315,20 @@
 				</div>
 
 				{#if modelsError}
-					<p class="field-note field-note--error" role="alert">{modelsError}</p>
+					<p class="field-note">{modelsError} You can still type an ID.</p>
+				{:else if modelsLoading}
+					<p class="field-note">Loading available models…</p>
 				{:else if models.length}
 					<p class="field-note">
-						{models.length} models available from the endpoint. Pick one or type an ID.
+						{models.length} models available. Pick one or type an ID.
+					</p>
+				{:else if !canFetchModels}
+					<p class="field-note">
+						Set the endpoint and API key to load available models, or type an ID.
 					</p>
 				{:else}
 					<p class="field-note">
-						Load models from the endpoint, or type an ID, e.g. gpt-4o-mini or llama3.1.
+						Type an ID, or focus the field to load the endpoint's model list.
 					</p>
 				{/if}
 			</div>
@@ -406,27 +438,20 @@
 		color: var(--color-text-muted);
 	}
 
-	.field-note--error {
-		color: var(--color-error);
-	}
-
 	.combobox {
 		position: relative;
 	}
 
-	.model-row,
 	.password-wrap {
 		display: flex;
 		gap: 0.5rem;
 	}
 
-	.model-row .input,
 	.password-wrap .input {
 		flex: 1 1 auto;
 		min-width: 0;
 	}
 
-	.load-btn,
 	.toggle-btn {
 		flex-shrink: 0;
 		min-width: 4.5rem;
@@ -443,20 +468,13 @@
 		transition: background-color 0.15s var(--ease);
 	}
 
-	.load-btn:hover:not(:disabled),
 	.toggle-btn:hover {
 		background: var(--color-control-hover);
 	}
 
-	.load-btn:focus-visible,
 	.toggle-btn:focus-visible {
 		outline: none;
 		box-shadow: 0 0 0 3px var(--color-focus);
-	}
-
-	.load-btn:disabled {
-		opacity: 0.5;
-		cursor: default;
 	}
 
 	.model-list {
