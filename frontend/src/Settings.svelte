@@ -265,6 +265,8 @@
 					{#if listOpen && visibleModels.length}
 						<ul id="model-list" class="model-list" role="listbox" aria-label="Available models">
 							{#each visibleModels as id, i (id)}
+								<!-- Keyboard selection is handled on the input via aria-activedescendant. -->
+								<!-- svelte-ignore a11y_click_events_have_key_events -->
 								<li
 									id={`model-option-${i}`}
 									class="model-option"
