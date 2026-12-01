@@ -1,0 +1,100 @@
+# Development
+
+## Requirements
+
+- Apple Silicon Mac running macOS 15 or newer
+- Go 1.26 or newer
+- Wails 3 CLI (`wails3`)
+- Node.js and pnpm
+- Xcode Command Line Tools
+
+Install the Wails CLI:
+
+```bash
+go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+```
+
+## Setup
+
+```bash
+cd frontend && pnpm install && cd ..
+wails3 generate bindings
+```
+
+Use pnpm, not npm or yarn; the lockfile is `frontend/pnpm-lock.yaml`.
+
+## Scripts
+
+```bash
+./scripts/dev.sh             # hot-reload dev loop (wails3 dev)
+./scripts/dev.sh --release   # bundle, install to /Applications, and launch
+./scripts/bundle.sh          # quality gate + release artifacts
+```
+
+`./scripts/bundle.sh` writes these to `dist/`:
+
+| Artifact | Contents |
+|----------|----------|
+| `Nota.app` | Ad-hoc signed arm64 app bundle |
+| `Nota.dmg` | Disk image |
+| `Nota-macos-arm64.zip` | Zipped app bundle |
+| `SHA256SUMS` | SHA-256 digests |
+
+## Commands
+
+| Task | Command |
+|------|---------|
+| Run | `wails3 dev` |
+| Package | `wails3 task package` |
+| Package with DMG | `wails3 task package:dmg` |
+| Frontend build | `cd frontend && pnpm run build` |
+| Go tests | `go test ./...` |
+| Go vet | `go vet ./...` |
+| Go format | `go fmt ./...` |
+| Regenerate bindings | `wails3 generate bindings -clean=true -time-type=Date` |
+
+## Architecture
+
+- `main.go` creates the Wails application and window, and embeds `frontend/dist`.
+- `service.go` exposes the bound service: `GetSettings`, `SaveSettings`, `ListModels`, `TestConnection`, and `Generate`.
+- `api.go` performs HTTP calls to `{endpoint}/chat/completions` and `{endpoint}/models`.
+- `prompts.go` builds the proofread/email prompts and tone instructions.
+- `settings.go` owns settings persistence and permissions.
+- `frontend/` is the Svelte 5 UI. It reaches Go only through `frontend/bindings/`; there is no local HTTP server and no `fetch` to an API.
+
+Generated bindings must not be edited by hand. After changing exported Go service methods or model structs, regenerate them and commit the result.
+
+## Project layout
+
+| Path | Purpose |
+|------|---------|
+| `frontend/src/` | Svelte 5 frontend |
+| `frontend/bindings/` | Generated JS bindings (do not edit) |
+| `main.go` | Wails entrypoint and window setup |
+| `service.go` | Bound service methods |
+| `api.go` | HTTP client, endpoint handling, response metadata |
+| `prompts.go` | Prompts and tone instructions |
+| `settings.go` | Settings persistence |
+| `scripts/` | Development and release scripts |
+| `build/` | Wails app metadata and macOS packaging assets |
+| `assets/icon.png` | Source icon (1024×1024) |
+
+## Quality gate
+
+Run from the repository root; every command must exit `0`:
+
+```bash
+cd frontend && pnpm install --frozen-lockfile && cd ..
+wails3 generate bindings -clean=true -time-type=Date
+go fmt ./...
+go vet ./...
+go test ./...
+cd frontend && pnpm run build
+wails3 task package
+```
+
+`./scripts/bundle.sh` runs the equivalent gate with check-only formatting and bindings-change detection, then builds the release artifacts.
+
+## Contributing
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md).

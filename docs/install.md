@@ -1,0 +1,42 @@
+# Install Nota
+
+Nota ships as a macOS disk image (`Nota.dmg`). It requires an Apple Silicon Mac running macOS 15 or newer; Intel Macs and other operating systems are not supported.
+
+## Install
+
+1. Open `Nota.dmg`.
+2. Drag **Nota** into **Applications**.
+3. Launch Nota from Applications.
+
+If you are building from source instead, see [development](development.md). `./scripts/bundle.sh` produces `dist/Nota.dmg` and `dist/Nota.app`.
+
+Release builds are ad-hoc signed, not notarized. If macOS blocks the first launch, right-click Nota in Finder, choose **Open**, and confirm.
+
+## Configure
+
+On first launch, open **Settings** and fill in:
+
+| Field | Description |
+|-------|-------------|
+| Endpoint URL | OpenAI-compatible API base URL, e.g. `https://api.openai.com/v1`. `/chat/completions` is appended automatically. |
+| API Key | Bearer token sent with each request. Most local servers accept any non-empty value. Leave blank to keep the stored key. |
+| Model | Model ID, e.g. `gpt-4o-mini` or `llama3.1`. **Load** fetches model IDs from the endpoint when supported. |
+
+**Test connection** checks the endpoint, key, and model. **Save** persists the form.
+
+Settings are stored at:
+
+```text
+~/Library/Application Support/com.nilambar.nota/settings.json
+```
+
+The directory is created with `0700` permissions and the file with `0600`.
+
+## Use
+
+1. Paste or type text; 20–5,000 characters are required.
+2. Pick a mode: **Proofread** or **Email**.
+3. Pick a tone: match original, professional, friendly, formal, concise, empathetic, authoritative, commanding, assertive, or neutral.
+4. Choose **Generate**, then copy the result.
+
+Requests are sent by the Go backend; no API calls are made from the WebView.
