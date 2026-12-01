@@ -38,6 +38,7 @@ func (s *NotaService) GetSettings() SettingsView {
 	return SettingsView{
 		Endpoint:  settings.Endpoint,
 		Model:     settings.Model,
+		Theme:     normalizeTheme(settings.Theme),
 		HasAPIKey: strings.TrimSpace(settings.APIKey) != "",
 	}
 }
@@ -48,10 +49,15 @@ func (s *NotaService) SaveSettings(settings Settings) error {
 	if apiKey == "" {
 		apiKey = existing.APIKey
 	}
+	theme := strings.TrimSpace(settings.Theme)
+	if theme == "" {
+		theme = existing.Theme
+	}
 	return writeSettings(Settings{
 		Endpoint: strings.TrimSpace(settings.Endpoint),
 		APIKey:   apiKey,
 		Model:    strings.TrimSpace(settings.Model),
+		Theme:    normalizeTheme(theme),
 	})
 }
 

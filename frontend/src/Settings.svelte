@@ -11,6 +11,8 @@
 	let apiKey = $state('');
 	// svelte-ignore state_referenced_locally
 	let model = $state(settings.model);
+	// svelte-ignore state_referenced_locally
+	let theme = $state(settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'system');
 	let showApiKey = $state(false);
 	let error = $state('');
 
@@ -120,6 +122,7 @@
 		} else if (e.key === 'Escape') {
 			if (listOpen) {
 				e.preventDefault();
+				e.stopPropagation();
 				listOpen = false;
 			}
 		} else if (e.key === 'Tab') {
@@ -148,6 +151,10 @@
 		if (listOpen && comboboxEl && !comboboxEl.contains(e.target)) {
 			listOpen = false;
 		}
+	}
+
+	function handleKeydown(e) {
+		if (e.key === 'Escape') onClose();
 	}
 
 	function validateEndpointAndKey() {
@@ -201,20 +208,17 @@
 			endpoint: endpoint.trim(),
 			apiKey: apiKey.trim(),
 			model: model.trim(),
+			theme,
 		};
 		await saveSettings(updated);
 		onSave(updated);
 	}
 </script>
 
-<svelte:window onclick={handleWindowClick} />
+<svelte:window onclick={handleWindowClick} onkeydown={handleKeydown} />
 
 <div class="page">
 	<header class="page-header">
-		<button type="button" class="btn btn-ghost back" onclick={onClose}>
-			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
-			Back
-		</button>
 		<h1 id="settings-title" class="page-title">Settings</h1>
 	</header>
 
@@ -335,6 +339,19 @@
 
 		</div>
 
+		<h2 class="group-title">Appearance</h2>
+		<div class="group">
+			<div class="field">
+				<label for="theme">Theme</label>
+				<select id="theme" class="select" bind:value={theme}>
+					<option value="system">System</option>
+					<option value="light">Light</option>
+					<option value="dark">Dark</option>
+				</select>
+				<p class="field-note">System follows your macOS appearance.</p>
+			</div>
+		</div>
+
 		{#if error}
 			<p class="form-status form-status--error" role="alert">{error}</p>
 		{/if}
@@ -350,7 +367,10 @@
 			</p>
 		{/if}
 
-		<div class="form-actions">
+	</main>
+
+	<footer class="page-footer">
+		<div class="page-footer-inner">
 			<button type="button" class="btn btn-secondary" disabled={testing} onclick={handleTest}>
 				{#if testing}<span class="spinner" aria-hidden="true"></span>{/if}
 				{testing ? 'Testing…' : 'Test connection'}
@@ -360,7 +380,7 @@
 				<button type="button" class="btn btn-primary" onclick={handleSave}>Save</button>
 			</div>
 		</div>
-	</main>
+	</footer>
 </div>
 
 <style>
@@ -372,20 +392,11 @@
 	}
 
 	.page-header {
-		position: relative;
 		display: flex;
 		align-items: center;
-		justify-content: center;
 		height: 49px;
-		padding: 0 1rem;
+		padding: 0 1.5rem;
 		border-bottom: 1px solid var(--color-hairline);
-	}
-
-	.back {
-		position: absolute;
-		left: 0.75rem;
-		gap: 0.2rem;
-		padding-left: 0.4rem;
 	}
 
 	.page-title {
@@ -532,12 +543,20 @@
 		color: var(--color-error);
 	}
 
-	.form-actions {
+	.page-footer {
+		flex-shrink: 0;
+		border-top: 1px solid var(--color-hairline);
+		padding: 0.75rem 1.5rem;
+	}
+
+	.page-footer-inner {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		margin-top: 1.25rem;
+		width: 100%;
+		max-width: 600px;
+		margin: 0 auto;
 	}
 
 	.footer-actions {

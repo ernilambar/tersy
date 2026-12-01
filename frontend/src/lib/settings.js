@@ -4,6 +4,7 @@ const defaults = {
 	endpoint: '',
 	apiKey: '',
 	model: '',
+	theme: 'system',
 	hasApiKey: false,
 };
 

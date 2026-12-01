@@ -170,6 +170,13 @@ export class Settings {
              */
             this["model"] = "";
         }
+        if (!("theme" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["theme"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -211,6 +218,13 @@ export class SettingsView {
              * @type {string}
              */
             this["model"] = "";
+        }
+        if (!("theme" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["theme"] = "";
         }
         if (!("hasApiKey" in $$source)) {
             /**
