@@ -6,7 +6,7 @@ version: '3'
 info:
   companyName: "Nilambar Sharma"
   productName: "Nota"
-  productIdentifier: "com.nilambar.nota"
+  productIdentifier: "net.nilambar.nota"
   description: "Proofread and rewrite text via an OpenAI-compatible API"
   copyright: "© 2026, Nilambar Sharma"
   comments: "Proofread and rewrite text via an OpenAI-compatible API"

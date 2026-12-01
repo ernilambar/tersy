@@ -9,7 +9,7 @@
 		<key>CFBundleIconFile</key>
 		<string>icons</string>
 		<key>CFBundleIdentifier</key>
-		<string>com.nilambar.nota</string>
+		<string>net.nilambar.nota</string>
 		<key>CFBundleName</key>
 		<string>Nota</string>
 		<key>CFBundlePackageType</key>

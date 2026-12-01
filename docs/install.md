@@ -27,7 +27,7 @@ On first launch, open **Settings** and fill in:
 Settings are stored at:
 
 ```text
-~/Library/Application Support/com.nilambar.nota/settings.json
+~/Library/Application Support/net.nilambar.nota/settings.json
 ```
 
 The directory is created with `0700` permissions and the file with `0600`.

@@ -14,7 +14,7 @@ cd frontend && pnpm install && cd ..
 wails3 generate bindings
 ```
 
-Runtime configuration is entered in the app's Settings screen and stored at `~/Library/Application Support/com.nilambar.nota/settings.json`. There are no environment variables or `.env` files.
+Runtime configuration is entered in the app's Settings screen and stored at `~/Library/Application Support/net.nilambar.nota/settings.json`. There are no environment variables or `.env` files.
 
 ## Commands
 

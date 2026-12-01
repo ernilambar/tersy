@@ -10,7 +10,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-const appIdentifier = "com.nilambar.nota"
+const appIdentifier = "net.nilambar.nota"
 
 type Settings struct {
 	Endpoint string `json:"endpoint"`
