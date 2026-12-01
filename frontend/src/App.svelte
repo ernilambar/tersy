@@ -1,6 +1,7 @@
 <script>
 	import { onMount, onDestroy } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
+	import { Events } from '@wailsio/runtime';
 	import { NotaService } from '../bindings/github.com/ernilambar/nota/index.js';
 	import Settings from './Settings.svelte';
 	import { loadSettings } from './lib/settings.js';
@@ -43,6 +44,19 @@
 
 	onMount(async () => {
 		settings = await loadSettings();
+	});
+
+	// Native menu items emit these events; keep the frontend as the only owner
+	// of UI state. onMount's cleanup detaches them when the app unmounts.
+	onMount(() => {
+		const offSettings = Events.On('app:settings', () => (showSettings = true));
+		const offGenerate = Events.On('app:generate', generate);
+		const offCopy = Events.On('app:copy-output', handleCopy);
+		return () => {
+			offSettings();
+			offGenerate();
+			offCopy();
+		};
 	});
 
 	let inputValue = $state('');
@@ -134,6 +148,10 @@
 	}
 
 	function generate() {
+		if (!isConfigured) {
+			showSettings = true;
+			return;
+		}
 		setNotice();
 		const raw = inputValue.trim();
 		const len = raw.length;
@@ -221,35 +239,6 @@
 </script>
 
 <div class="app">
-	<header class="header">
-		<h1 class="title">Nota</h1>
-		<button
-			class="settings-btn"
-			onclick={() => (showSettings = true)}
-			title="Settings"
-			aria-label="Open settings"
-		>
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				width="15"
-				height="15"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"
-			>
-				<circle cx="12" cy="12" r="3" />
-				<path
-					d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-				/>
-			</svg>
-			Settings
-		</button>
-	</header>
-
 	<main class="main">
 		{#if !isConfigured}
 			<div class="setup-notice">
@@ -447,41 +436,6 @@
 		flex-direction: column;
 	}
 
-	.header {
-		background: var(--color-surface);
-		border-bottom: 1px solid var(--color-border);
-		padding: 0.75rem 1.5rem;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.title {
-		margin: 0;
-		font-size: 1.1rem;
-		font-weight: 700;
-	}
-
-	.settings-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		background: none;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		padding: 0.35rem 0.7rem;
-		font-size: 13px;
-		font-family: inherit;
-		color: var(--color-text-muted);
-		cursor: pointer;
-		transition: all 0.15s;
-	}
-
-	.settings-btn:hover {
-		background: var(--color-bg);
-		color: var(--color-text);
-	}
-
 	.main {
 		padding: 1.5rem;
 		flex: 1;
@@ -502,8 +456,8 @@
 
 	.toast {
 		position: fixed;
-		top: 1.25rem;
-		right: 1.25rem;
+		bottom: 1.5rem;
+		right: 1.5rem;
 		z-index: 1000;
 		display: flex;
 		align-items: center;
