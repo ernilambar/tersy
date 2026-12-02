@@ -126,7 +126,6 @@ func (s *NotaService) TestConnection(input ConnectionInput) (TestResult, error) 
 func (s *NotaService) Generate(request GenerateRequest) (GenerateResult, error) {
 	settings := readSettings()
 	if strings.TrimSpace(settings.Endpoint) == "" ||
-		strings.TrimSpace(settings.APIKey) == "" ||
 		strings.TrimSpace(settings.Model) == "" {
 		return GenerateResult{}, errors.New("API connection is not configured.")
 	}
@@ -176,9 +175,6 @@ func resolveConnection(input ConnectionInput) (string, string, error) {
 
 	if endpoint == "" {
 		return "", "", errors.New("Endpoint URL is not set.")
-	}
-	if apiKey == "" {
-		return "", "", errors.New("API key is not set.")
 	}
 
 	return endpoint, apiKey, nil

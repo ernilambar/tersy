@@ -86,9 +86,7 @@
 	/** @type {HTMLDivElement | undefined} */
 	let outputEl = $state();
 
-	const isConfigured = $derived(
-		Boolean(settings.endpoint.trim() && settings.hasApiKey && settings.model.trim())
-	);
+	const isConfigured = $derived(Boolean(settings.endpoint.trim() && settings.model.trim()));
 
 	// Explicit light/dark overrides the system preference via app.css; leaving
 	// the attribute unset keeps the stylesheet's prefers-color-scheme rules.
@@ -295,7 +293,7 @@
 				</svg>
 			</div>
 			<h1 class="empty-title">Connect a model</h1>
-			<p class="empty-text">Add an OpenAI-compatible endpoint, API key, and model to start.</p>
+			<p class="empty-text">Add an OpenAI-compatible endpoint and model to start. An API key is optional.</p>
 			<button class="btn btn-primary" onclick={openSettings}>Open Settings</button>
 		</main>
 	{:else}

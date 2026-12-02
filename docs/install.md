@@ -19,10 +19,10 @@ On first launch, open **Settings** and fill in:
 | Field | Description |
 |-------|-------------|
 | Endpoint URL | OpenAI-compatible API base URL, e.g. `https://api.openai.com/v1`. `/chat/completions` is appended automatically. |
-| API Key | Bearer token sent with each request. Most local servers accept any non-empty value. Leave blank to keep the stored key. |
+| API Key | Optional. Bearer token sent with each request when set. Leave blank to use the stored key, or when the server needs no key. |
 | Model | Model ID, e.g. `gpt-4o-mini` or `llama3.1`. **Load** fetches model IDs from the endpoint when supported. |
 
-**Test connection** checks the endpoint, key, and model. **Save** persists the form.
+**Test connection** checks the endpoint and model, sending the API key when one is set. **Save** persists the form.
 
 Settings are stored at:
 

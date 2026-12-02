@@ -171,7 +171,9 @@ func doJSON(method, target, apiKey string, payload any) (bool, any, error) {
 	if err != nil {
 		return false, nil, err
 	}
-	request.Header.Set("Authorization", "Bearer "+apiKey)
+	if key := strings.TrimSpace(apiKey); key != "" {
+		request.Header.Set("Authorization", "Bearer "+key)
+	}
 	if payload != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}

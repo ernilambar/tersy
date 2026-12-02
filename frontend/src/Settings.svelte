@@ -41,9 +41,7 @@
 	});
 	const visibleModels = $derived(filteredModels.slice(0, MAX_SUGGESTIONS));
 	let hiddenModelCount = $derived(Math.max(0, filteredModels.length - MAX_SUGGESTIONS));
-	const canFetchModels = $derived(
-		Boolean(endpoint.trim()) && Boolean(apiKey.trim() || settings.hasApiKey),
-	);
+	const canFetchModels = $derived(Boolean(endpoint.trim()));
 
 	/** Endpoint/key pair the current list was fetched for, so focus does not refetch. */
 	let modelsFor = '';
@@ -157,20 +155,16 @@
 		if (e.key === 'Escape') onClose();
 	}
 
-	function validateEndpointAndKey() {
+	function validateEndpoint() {
 		if (!endpoint.trim()) {
 			error = 'Endpoint URL is required.';
-			return false;
-		}
-		if (!apiKey.trim() && !settings.hasApiKey) {
-			error = 'API key is required.';
 			return false;
 		}
 		return true;
 	}
 
 	function validateConnection() {
-		if (!validateEndpointAndKey()) return false;
+		if (!validateEndpoint()) return false;
 		if (!model.trim()) {
 			error = 'Model is required.';
 			return false;
@@ -181,7 +175,7 @@
 	async function handleTest() {
 		error = '';
 		testResult = null;
-		if (!validateEndpointAndKey()) return;
+		if (!validateEndpoint()) return;
 		testing = true;
 		try {
 			testResult = await testConnection({
@@ -242,7 +236,7 @@
 			</div>
 
 			<div class="field">
-				<label for="api-key">API Key</label>
+				<label for="api-key">API Key (optional)</label>
 				<div class="password-wrap">
 					<input
 						id="api-key"
@@ -263,8 +257,8 @@
 					</button>
 				</div>
 				<p class="field-note">
-					Bearer token sent with each request. Most local servers accept any non-empty
-					value. Leave blank to keep the stored key.
+					Bearer token sent with each request when set. Leave blank to use the stored key,
+					or when the server needs no key.
 				</p>
 			</div>
 
@@ -328,7 +322,7 @@
 					</p>
 				{:else if !canFetchModels}
 					<p class="field-note">
-						Set the endpoint and API key to load available models, or type an ID.
+						Set the endpoint to load available models, or type an ID.
 					</p>
 				{:else}
 					<p class="field-note">
