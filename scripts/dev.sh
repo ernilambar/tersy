@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Run Tersy in development, or install a verified release bundle.
+# Run Verdy in development, or install a verified release bundle.
 #
 #   ./scripts/dev.sh             hot-reload dev loop via wails3 dev
-#   ./scripts/dev.sh --release   run scripts/bundle.sh, then install and launch dist/Tersy.app
+#   ./scripts/dev.sh --release   run scripts/bundle.sh, then install and launch dist/Verdy.app
 #
 # The --release path installs the bundle to /Applications, which is the only way
 # to test bundle-only behaviour: the Dock icon, app menu and LaunchServices

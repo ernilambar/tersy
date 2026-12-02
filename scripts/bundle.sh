@@ -3,7 +3,7 @@
 #
 #   ./scripts/bundle.sh
 #
-# Produces under dist/: Tersy.app, Tersy-macos-arm64.zip and SHA256SUMS.
+# Produces under dist/: Verdy.app, Verdy-macos-arm64.zip and SHA256SUMS.
 # Only darwin/arm64 is supported: no Intel build, no universal binary.
 set -euo pipefail
 

@@ -1,30 +1,30 @@
-# Install Tersy
+# Install Verdy
 
-Install Tersy with Homebrew or build it from source. It requires an Apple Silicon Mac running macOS 15 or newer; Intel Macs and other operating systems are not supported.
+Install Verdy with Homebrew or build it from source. It requires an Apple Silicon Mac running macOS 15 or newer; Intel Macs and other operating systems are not supported.
 
 ## Install
 
 ### Homebrew
 
 ```bash
-brew install --cask ernilambar/tap/tersy
+brew install --cask ernilambar/tap/verdy
 ```
 
-Upgrade later with `brew upgrade --cask tersy`.
+Upgrade later with `brew upgrade --cask verdy`.
 
 ### Build from source
 
 Install the tools listed in [development](development.md#requirements), then:
 
 ```bash
-git clone https://github.com/ernilambar/tersy.git
-cd tersy
+git clone https://github.com/ernilambar/verdy.git
+cd verdy
 ./scripts/dev.sh --release
 ```
 
-This runs the quality gate, builds `dist/Tersy.app`, installs it to **Applications**, and launches it.
+This runs the quality gate, builds `dist/Verdy.app`, installs it to **Applications**, and launches it.
 
-Release builds are ad-hoc signed, not notarized. If macOS blocks the first launch, right-click Tersy in Finder, choose **Open**, and confirm.
+Release builds are ad-hoc signed, not notarized. If macOS blocks the first launch, right-click Verdy in Finder, choose **Open**, and confirm.
 
 ## Configure
 
@@ -51,7 +51,7 @@ Greeting and sign-off apply only to Email mode. A blank field means no greeting 
 Settings are stored at:
 
 ```text
-~/Library/Application Support/net.nilambar.tersy/settings.json
+~/Library/Application Support/net.nilambar.verdy/settings.json
 ```
 
 The directory is created with `0700` permissions and the file with `0600`.

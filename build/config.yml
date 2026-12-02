@@ -5,8 +5,8 @@ version: '3'
 
 info:
   companyName: "Nilambar Sharma"
-  productName: "Tersy"
-  productIdentifier: "net.nilambar.tersy"
+  productName: "Verdy"
+  productIdentifier: "net.nilambar.verdy"
   description: "A simple Mac app that fixes your grammar fast and makes your writing better"
   copyright: "© 2026, Nilambar Sharma"
   comments: "A simple Mac app that fixes your grammar fast and makes your writing better"

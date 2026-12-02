@@ -2,7 +2,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { Events } from '@wailsio/runtime';
-	import { TersyService } from '../bindings/github.com/ernilambar/tersy/index.js';
+	import { VerdyService } from '../bindings/github.com/ernilambar/verdy/index.js';
 	import Settings from './Settings.svelte';
 	import { loadSettings } from './lib/settings.js';
 	import { buildGenerationMetaLines, copyToClipboard, debounce } from './lib/utils.js';
@@ -305,7 +305,7 @@
 		generating = true;
 		generationMeta = null;
 
-		TersyService.Generate({ input: raw, tone: selectedTone, mode: selectedMode })
+		VerdyService.Generate({ input: raw, tone: selectedTone, mode: selectedMode })
 			.then((result) => {
 				if (result.ok && result.output) {
 					// The endpoint is untrusted: strip anything executable or

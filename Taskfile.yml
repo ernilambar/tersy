@@ -1,7 +1,7 @@
 version: '3'
 
 vars:
-  APP_NAME: "tersy"
+  APP_NAME: "verdy"
   BIN_DIR: "bin"
   PACKAGE_MANAGER: 'pnpm'
   VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
@@ -17,7 +17,7 @@ tasks:
       - task: darwin:build
 
   package:
-    summary: Packages a production build as Tersy.app
+    summary: Packages a production build as Verdy.app
     cmds:
       - task: darwin:package
 

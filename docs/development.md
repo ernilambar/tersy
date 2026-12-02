@@ -35,8 +35,8 @@ Use pnpm, not npm or yarn; the lockfile is `frontend/pnpm-lock.yaml`.
 
 | Artifact | Contents |
 |----------|----------|
-| `Tersy.app` | Ad-hoc signed arm64 app bundle |
-| `Tersy-macos-arm64.zip` | Zipped app bundle |
+| `Verdy.app` | Ad-hoc signed arm64 app bundle |
+| `Verdy-macos-arm64.zip` | Zipped app bundle |
 | `SHA256SUMS` | SHA-256 digests |
 
 ## CI
@@ -60,15 +60,15 @@ git push origin v0.1.0
 ```
 
 The workflow runs `./scripts/bundle.sh` on a macOS arm64 runner and attaches
-`Tersy-macos-arm64.zip` and `SHA256SUMS` to the GitHub release.
+`Verdy-macos-arm64.zip` and `SHA256SUMS` to the GitHub release.
 That zip is the asset the [homebrew-tap](https://github.com/ernilambar/homebrew-tap)
 cask expects. Add the cask once, then bump it after each release:
 
 ```bash
 # First release only.
-bin/add-cask tersy ernilambar/tersy <version> "Proofread and rewrite text via an OpenAI-compatible API"
+bin/add-cask verdy ernilambar/verdy <version> "Proofread and rewrite text via an OpenAI-compatible API"
 # Later releases.
-bin/release-cask tersy <version>
+bin/release-cask verdy <version>
 ```
 
 ## Commands
@@ -116,7 +116,7 @@ Generated bindings must not be edited by hand. After changing exported Go servic
 To change the icon, replace `build/appicon.png` and `assets/icon.png`, then regenerate `icons.icns`:
 
 ```bash
-cd build && wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename /tmp/tersy-icon.ico && cd ..
+cd build && wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename /tmp/verdy-icon.ico && cd ..
 ```
 
 ## Quality gate

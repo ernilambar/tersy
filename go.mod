@@ -1,4 +1,4 @@
-module github.com/ernilambar/tersy
+module github.com/ernilambar/verdy
 
 go 1.26.0
 

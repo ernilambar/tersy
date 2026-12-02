@@ -1,6 +1,6 @@
-<img src="assets/icon.png" alt="Tersy icon" width="128">
+<img src="assets/icon.png" alt="Verdy icon" width="128">
 
-# Tersy
+# Verdy
 
 A simple Mac app that fixes your grammar fast and makes your writing better.
 
@@ -11,7 +11,7 @@ Proofread and rewrite text through any OpenAI-compatible API. Svelte 5 + Vite fr
 Install with [Homebrew](https://brew.sh):
 
 ```bash
-brew install --cask ernilambar/tap/tersy
+brew install --cask ernilambar/tap/verdy
 ```
 
 Or build it from source; see [Install and configure](docs/install.md#build-from-source).

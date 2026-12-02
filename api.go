@@ -61,7 +61,7 @@ var (
 	requestSessionValue string
 )
 
-// requestSessionID returns a stable identifier for this app session. Tersy does
+// requestSessionID returns a stable identifier for this app session. Verdy does
 // not keep conversation history, so every request shares one identifier.
 func requestSessionID() string {
 	requestSessionOnce.Do(func() {

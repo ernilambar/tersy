@@ -21,7 +21,7 @@ func main() {
 		Name:        appName,
 		Description: "Proofread and rewrite text via an OpenAI-compatible API",
 		Services: []application.Service{
-			application.NewService(&TersyService{}),
+			application.NewService(&VerdyService{}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

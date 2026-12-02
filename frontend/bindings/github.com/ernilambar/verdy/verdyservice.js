@@ -15,7 +15,7 @@ import * as $models from "./models.js";
  * @returns {$CancellablePromise<$models.GenerateResult>}
  */
 export function Generate(request) {
-    return $Call.ByID(599590541, request).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2689782812, request).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
 }
@@ -24,7 +24,7 @@ export function Generate(request) {
  * @returns {$CancellablePromise<$models.SettingsView>}
  */
 export function GetSettings() {
-    return $Call.ByID(2893087747).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(419051872).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType1($result);
     }));
 }
@@ -34,7 +34,7 @@ export function GetSettings() {
  * @returns {$CancellablePromise<string[]>}
  */
 export function ListModels(input) {
-    return $Call.ByID(3509877200, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(3910152945, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType2($result);
     }));
 }
@@ -44,7 +44,7 @@ export function ListModels(input) {
  * @returns {$CancellablePromise<void>}
  */
 export function SaveSettings(settings) {
-    return $Call.ByID(2644402522, settings);
+    return $Call.ByID(4284269659, settings);
 }
 
 /**
@@ -52,7 +52,7 @@ export function SaveSettings(settings) {
  * @returns {$CancellablePromise<$models.TestResult>}
  */
 export function TestConnection(input) {
-    return $Call.ByID(2073899966, input).then(/** @type {($result: any) => any} */(($result) => {
+    return $Call.ByID(2249820383, input).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType3($result);
     }));
 }

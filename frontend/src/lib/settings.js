@@ -1,4 +1,4 @@
-import { TersyService } from '../../bindings/github.com/ernilambar/tersy/index.js';
+import { VerdyService } from '../../bindings/github.com/ernilambar/verdy/index.js';
 
 const defaults = {
 	endpoint: '',
@@ -13,14 +13,14 @@ const defaults = {
 
 export async function loadSettings() {
 	try {
-		return { ...defaults, ...(await TersyService.GetSettings()) };
+		return { ...defaults, ...(await VerdyService.GetSettings()) };
 	} catch {
 		return { ...defaults };
 	}
 }
 
 export async function saveSettings(settings) {
-	await TersyService.SaveSettings(settings);
+	await VerdyService.SaveSettings(settings);
 }
 
 /**
@@ -32,7 +32,7 @@ export async function saveSettings(settings) {
  * @return {Promise<string[]>} Sorted, unique model IDs.
  */
 export async function listModels(params = {}) {
-	const ids = await TersyService.ListModels(params);
+	const ids = await VerdyService.ListModels(params);
 	return Array.isArray(ids) ? ids : [];
 }
 
@@ -46,5 +46,5 @@ export async function listModels(params = {}) {
  * @return {Promise<{ ok: boolean, message: string }>} Test outcome.
  */
 export async function testConnection(params = {}) {
-	return await TersyService.TestConnection(params);
+	return await VerdyService.TestConnection(params);
 }
