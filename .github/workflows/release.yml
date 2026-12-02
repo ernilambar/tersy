@@ -91,8 +91,12 @@ jobs:
           archive="dist/$APP_NAME-macos-arm64.zip"
           # The tap's cask pins this zip's sha256, so assets are never replaced:
           # a bad release gets a new patch tag, not a re-upload.
+          # Keep only the compare link from GitHub's generated notes; it falls
+          # back to the commit list URL when there is no previous release.
+          notes="$(gh api "repos/$GH_REPO/releases/generate-notes" \
+            -f tag_name="$TAG" --jq .body | grep -F '**Full Changelog**')"
           gh release create "$TAG" \
             --verify-tag \
             --title "$TAG" \
-            --generate-notes \
+            --notes "$notes" \
             "$archive" dist/SHA256SUMS dist/"$APP_NAME.dmg"
