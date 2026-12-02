@@ -102,7 +102,7 @@
 		}
 	});
 	const charCount = $derived(inputValue.length);
-	const atLimit = $derived(charCount >= MAX_LENGTH);
+	const nearLimit = $derived(charCount >= MAX_LENGTH * 0.9);
 	const exceedsMax = $derived(charCount > MAX_LENGTH);
 	const inputHasValidationError = $derived(
 		charCountError ||
@@ -543,14 +543,17 @@
 					validationIssue === 'short' ||
 					validationIssue === 'long' ||
 					exceedsMax}
-				class:char-count--limit={atLimit}
+				class:char-count--limit={nearLimit}
 			>
 				{#if validationMessage}
 					<span id="nf-validation" role="alert">{validationMessage}</span>
 					<span class="dot" aria-hidden="true">·</span>
 				{/if}
-				{charCount} / {MAX_LENGTH}
-				<span class="char-count-hint">min {MIN_LENGTH}</span>
+				{#if nearLimit}
+					{charCount.toLocaleString()} / {MAX_LENGTH.toLocaleString()}
+				{:else}
+					{charCount.toLocaleString()} {charCount === 1 ? 'character' : 'characters'}
+				{/if}
 			</p>
 			{#if metaLines.length > 0}
 				<p class="meta" role="status" aria-live="polite" title={metaLines.join('\n')}>
@@ -806,11 +809,6 @@
 
 	.char-count--limit {
 		font-weight: 600;
-	}
-
-	.char-count-hint {
-		margin-left: 0.35rem;
-		color: var(--color-text-faint);
 	}
 
 	.dot {
