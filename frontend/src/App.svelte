@@ -6,6 +6,7 @@
 	import Settings from './Settings.svelte';
 	import { loadSettings } from './lib/settings.js';
 	import { buildGenerationMetaLines, copyToClipboard, debounce } from './lib/utils.js';
+	import { sanitizeHtml } from './lib/sanitize.js';
 
 	const MODES = [
 		{ value: 'proofread', label: 'Proofread' },
@@ -82,6 +83,9 @@
 	/** @type {ReturnType<typeof setTimeout> | null} */
 	let copyTimeoutId = null;
 
+	/** @type {HTMLDivElement | undefined} */
+	let outputEl = $state();
+
 	const isConfigured = $derived(
 		Boolean(settings.endpoint.trim() && settings.hasApiKey && settings.model.trim())
 	);
@@ -118,6 +122,19 @@
 	const hasOutput = $derived(outputHtml.trim().length > 0);
 	const outputIsHtml = $derived(/<[a-z][^>]*>/i.test(outputHtml));
 	const noticeVisible = $derived(noticeMessage.trim().length > 0);
+
+	// Rendered model output must stay inert: following a link would replace the
+	// app's WebView with a page the endpoint chose, and the Wails runtime
+	// exposes the service bindings to whatever document is loaded there.
+	$effect(() => {
+		const el = outputEl;
+		if (!el) return;
+		const blockNavigation = (event) => {
+			if (event.target.closest?.('a[href]')) event.preventDefault();
+		};
+		el.addEventListener('click', blockNavigation);
+		return () => el.removeEventListener('click', blockNavigation);
+	});
 
 	$effect(() => {
 		const raw = inputValue.trim();
@@ -205,7 +222,15 @@
 		NotaService.Generate({ input: raw, tone: selectedTone, mode: selectedMode })
 			.then((result) => {
 				if (result.ok && result.output) {
-					outputHtml = result.output;
+					// The endpoint is untrusted: strip anything executable or
+					// remotely loading before rendering or copying the output.
+					const output = sanitizeHtml(result.output);
+					if (!output.trim()) {
+						generationMeta = null;
+						setNotice('The response contained no displayable text.', 'error');
+						return;
+					}
+					outputHtml = output;
 					generationMeta = result.meta ?? null;
 					setNotice('Generated successfully.');
 				} else {
@@ -366,7 +391,7 @@
 						{/if}
 					</button>
 				</div>
-				<div id="nf-output" class="output selectable" class:output--busy={generating} aria-live="polite">
+				<div id="nf-output" bind:this={outputEl} class="output selectable" class:output--busy={generating} aria-live="polite">
 					{#if hasOutput}
 						{#if outputIsHtml}
 							<div class="output-html">{@html outputHtml}</div>
