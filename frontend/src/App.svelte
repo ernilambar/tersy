@@ -7,6 +7,7 @@
 	import { loadSettings } from './lib/settings.js';
 	import { buildGenerationMetaLines, copyToClipboard, debounce } from './lib/utils.js';
 	import { sanitizeHtml } from './lib/sanitize.js';
+	import { MAX_LENGTH, MIN_LENGTH, inputLengthIssue } from './lib/limits.js';
 
 	const MODES = [
 		{ value: 'proofread', label: 'Proofread' },
@@ -36,9 +37,6 @@
 		metaThought: 'Thought',
 		metaFromCache: 'From cache',
 	};
-
-	const MIN_LENGTH = 20;
-	const MAX_LENGTH = 5000;
 
 	let settings = $state({ endpoint: '', apiKey: '', model: '', theme: 'system', hasApiKey: false });
 	/** @type {'editor' | 'settings'} */
@@ -189,9 +187,9 @@
 		}
 		setNotice();
 		const raw = inputValue.trim();
-		const len = raw.length;
+		const issue = inputLengthIssue(raw);
 
-		if (!raw) {
+		if (issue === 'empty') {
 			if (inputErrorTimeoutId) clearTimeout(inputErrorTimeoutId);
 			validationIssue = 'empty';
 			textareaEl?.focus();
@@ -202,13 +200,8 @@
 			}, 3000);
 			return;
 		}
-		if (len < MIN_LENGTH) {
-			validationIssue = 'short';
-			textareaEl?.focus();
-			return;
-		}
-		if (len > MAX_LENGTH) {
-			validationIssue = 'long';
+		if (issue === 'short' || issue === 'long') {
+			validationIssue = issue;
 			textareaEl?.focus();
 			return;
 		}

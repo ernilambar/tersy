@@ -34,7 +34,7 @@ The directory is created with `0700` permissions and the file with `0600`.
 
 ## Use
 
-1. Paste or type text; 20–5,000 characters are required.
+1. Paste or type text; 2–20,000 characters are accepted.
 2. Pick a mode: **Proofread** or **Email**.
 3. Pick a tone: match original, professional, friendly, formal, concise, empathetic, authoritative, commanding, assertive, or neutral.
 4. Choose **Generate**, then copy the result.
