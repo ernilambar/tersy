@@ -41,9 +41,12 @@
 	let settings = $state({ endpoint: '', apiKey: '', model: '', theme: 'system', hasApiKey: false });
 	/** @type {'editor' | 'settings'} */
 	let page = $state('editor');
+	// Gates the setup banner so it does not flash before settings load.
+	let settingsLoaded = $state(false);
 
 	onMount(async () => {
 		settings = await loadSettings();
+		settingsLoaded = true;
 	});
 
 	// Native menu items emit these events; keep the frontend as the only owner
@@ -449,19 +452,16 @@
 <div class="app">
 	{#if page === 'settings'}
 		<Settings {settings} onSave={handleSettingsSave} onClose={closeSettings} />
-	{:else if !isConfigured}
-		<main class="empty">
-			<div class="empty-icon" aria-hidden="true">
-				<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-					<path d="M12 20h9" />
-					<path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-				</svg>
-			</div>
-			<h1 class="empty-title">Connect a model</h1>
-			<p class="empty-text">Add an OpenAI-compatible endpoint and model to start. An API key is optional.</p>
-			<button class="btn btn-primary" onclick={openSettings}>Open Settings</button>
-		</main>
 	{:else}
+		{#if settingsLoaded && !isConfigured}
+			<div class="setup-banner" role="status">
+				<p class="setup-banner-text">
+					<strong>No model configured.</strong>
+					Add an OpenAI-compatible endpoint and model to start.
+				</p>
+				<button type="button" class="btn btn-primary" onclick={openSettings}>Open Settings</button>
+			</div>
+		{/if}
 		<header class="toolbar">
 			<div class="segmented" role="radiogroup" aria-label="Mode">
 				{#each MODES as item (item.value)}
@@ -688,34 +688,25 @@
 
 	/* Empty state */
 
-	.empty {
-		flex: 1;
+	.setup-banner {
 		display: flex;
-		flex-direction: column;
 		align-items: center;
-		justify-content: center;
-		gap: 0.5rem;
-		padding: 2rem;
-		text-align: center;
+		flex-shrink: 0;
+		gap: 0.75rem;
+		padding: 0.5rem 1rem 0.5rem 1.25rem;
+		background: var(--color-bg-subtle);
+		border-bottom: 1px solid var(--color-hairline);
 	}
 
-	.empty-icon {
-		display: grid;
-		place-items: center;
-		margin-bottom: 0.35rem;
-		color: var(--color-text-faint);
-	}
-
-	.empty-title {
+	.setup-banner-text {
+		flex: 1;
 		margin: 0;
-		font-size: 17px;
-		font-weight: 600;
+		color: var(--color-text-muted);
 	}
 
-	.empty-text {
-		margin: 0 0 0.75rem;
-		max-width: 320px;
-		color: var(--color-text-muted);
+	.setup-banner-text strong {
+		color: var(--color-text);
+		font-weight: 600;
 	}
 
 	/* Toolbar */
