@@ -63,10 +63,10 @@ Run this sequence from the repository root after every change, and confirm each 
 ```bash
 cd frontend && pnpm install --frozen-lockfile && cd ..
 wails3 generate bindings -clean=true -time-type=Date
+cd frontend && pnpm run build && cd ..
 go fmt ./...
 go vet ./...
 go test ./...
-cd frontend && pnpm run build
 wails3 task package
 ```
 

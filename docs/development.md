@@ -126,10 +126,10 @@ Run from the repository root; every command must exit `0`:
 ```bash
 cd frontend && pnpm install --frozen-lockfile && cd ..
 wails3 generate bindings -clean=true -time-type=Date
+cd frontend && pnpm run build && cd ..
 go fmt ./...
 go vet ./...
 go test ./...
-cd frontend && pnpm run build
 wails3 task package
 ```
 
