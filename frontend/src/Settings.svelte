@@ -1,5 +1,12 @@
 <script>
+	import { tick } from 'svelte';
 	import { saveSettings, listModels, testConnection } from './lib/settings.js';
+
+	const SECTIONS = [
+		{ id: 'connection', label: 'Connection' },
+		{ id: 'writing', label: 'Writing' },
+		{ id: 'appearance', label: 'Appearance' },
+	];
 
 	let { settings, onSave, onClose } = $props();
 
@@ -21,6 +28,13 @@
 	let emailSignOff = $state(settings.emailSignOff ?? 'Regards,');
 	let showApiKey = $state(false);
 	let error = $state('');
+
+	/** Active settings section shown in the detail pane. */
+	let section = $state('connection');
+	/** @type {HTMLElement | undefined} */
+	let sectionNavEl = $state();
+	/** @type {HTMLElement | undefined} */
+	let paneEl = $state();
 
 	/** Model IDs advertised by the endpoint, plus the combobox's transient state. */
 	let models = $state([]);
@@ -161,6 +175,36 @@
 		if (e.key === 'Escape') onClose();
 	}
 
+	/** Switch panes, close any open model list, and return the pane to the top. */
+	async function selectSection(id) {
+		if (section === id) return;
+		section = id;
+		listOpen = false;
+		await tick();
+		paneEl?.scrollTo({ top: 0 });
+	}
+
+	/** Arrow keys, Home, and End move between the rail's tabs. */
+	function handleSectionKeydown(e) {
+		const current = SECTIONS.findIndex((item) => item.id === section);
+		let next = -1;
+		if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+			next = (current + 1) % SECTIONS.length;
+		} else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+			next = (current - 1 + SECTIONS.length) % SECTIONS.length;
+		} else if (e.key === 'Home') {
+			next = 0;
+		} else if (e.key === 'End') {
+			next = SECTIONS.length - 1;
+		}
+		if (next < 0) return;
+		e.preventDefault();
+		section = SECTIONS[next].id;
+		listOpen = false;
+		sectionNavEl?.querySelectorAll('[role="tab"]')[next]?.focus();
+		paneEl?.scrollTo({ top: 0 });
+	}
+
 	function validateEndpoint() {
 		if (!endpoint.trim()) {
 			error = 'Endpoint URL is required.';
@@ -230,207 +274,273 @@
 		<h1 id="settings-title" class="page-title">Settings</h1>
 	</header>
 
-	<main class="page-body">
-		<h2 class="group-title">Connection</h2>
-		<div class="group">
-			<div class="field">
-				<label for="endpoint">Endpoint URL</label>
-				<input
-					id="endpoint"
-					class="input"
-					type="url"
-					bind:value={endpoint}
-					placeholder="https://api.openai.com/v1"
-					spellcheck="false"
-					oninput={handleEndpointInput}
-				/>
-				<p class="field-note">
-					OpenAI-compatible API base URL. `/chat/completions` is appended automatically.
-				</p>
-			</div>
+	<div
+		class="settings-rail"
+		role="tablist"
+		aria-orientation="vertical"
+		aria-label="Settings sections"
+		bind:this={sectionNavEl}
+	>
+		{#each SECTIONS as item (item.id)}
+			<button
+				type="button"
+				class="rail-item"
+				class:rail-item--active={section === item.id}
+				role="tab"
+				id={`settings-tab-${item.id}`}
+				aria-controls={section === item.id ? `settings-panel-${item.id}` : undefined}
+				aria-selected={section === item.id}
+				tabindex={section === item.id ? 0 : -1}
+				onclick={() => selectSection(item.id)}
+				onkeydown={handleSectionKeydown}
+			>
+				{item.label}
+			</button>
+		{/each}
+	</div>
 
-			<div class="field">
-				<label for="api-key">API Key (optional)</label>
-				<div class="password-wrap">
-					<input
-						id="api-key"
-						class="input"
-						type={showApiKey ? 'text' : 'password'}
-						bind:value={apiKey}
-						autocomplete="off"
-						placeholder={settings.hasApiKey ? '••••••••••••' : 'sk-...'}
-						spellcheck="false"
-						oninput={handleApiKeyInput}
-					/>
+	<main class="settings-pane" bind:this={paneEl}>
+		{#if section === 'connection'}
+			<div
+				id="settings-panel-connection"
+				class="pane"
+				role="tabpanel"
+				aria-labelledby="settings-tab-connection"
+				tabindex="0"
+			>
+				<h2 class="pane-title">Connection</h2>
+				<p class="pane-description">Endpoint, credentials, and model.</p>
+
+				<div class="group">
+					<div class="field">
+						<label for="endpoint">Endpoint URL</label>
+						<input
+							id="endpoint"
+							class="input"
+							type="url"
+							bind:value={endpoint}
+							placeholder="https://api.openai.com/v1"
+							spellcheck="false"
+							oninput={handleEndpointInput}
+						/>
+						<p class="field-note">
+							OpenAI-compatible API base URL. `/chat/completions` is appended automatically.
+						</p>
+					</div>
+
+					<div class="field">
+						<label for="api-key">API Key (optional)</label>
+						<div class="password-wrap">
+							<input
+								id="api-key"
+								class="input"
+								type={showApiKey ? 'text' : 'password'}
+								bind:value={apiKey}
+								autocomplete="off"
+								placeholder={settings.hasApiKey ? '••••••••••••' : 'sk-...'}
+								spellcheck="false"
+								oninput={handleApiKeyInput}
+							/>
+							<button
+								type="button"
+								class="toggle-btn"
+								onclick={() => (showApiKey = !showApiKey)}
+							>
+								{showApiKey ? 'Hide' : 'Show'}
+							</button>
+						</div>
+						<p class="field-note">
+							Bearer token sent with each request when set. Leave blank to use the stored key,
+							or when the server needs no key.
+						</p>
+					</div>
+
+					<div class="field">
+						<label for="model">Model</label>
+						<div class="combobox" bind:this={comboboxEl}>
+							<input
+								id="model"
+								class="input"
+								type="text"
+								bind:this={modelInputEl}
+								bind:value={model}
+								placeholder="gpt-4o-mini"
+								spellcheck="false"
+								autocomplete="off"
+								role="combobox"
+								aria-expanded={listOpen}
+								aria-controls="model-list"
+								aria-autocomplete="list"
+								aria-activedescendant={activeIndex >= 0
+									? `model-option-${activeIndex}`
+									: undefined}
+								oninput={handleModelInput}
+								onfocus={handleModelFocus}
+								onkeydown={handleModelKeydown}
+							/>
+
+							{#if listOpen && visibleModels.length}
+								<ul
+									id="model-list"
+									class="model-list"
+									role="listbox"
+									aria-label="Available models"
+								>
+									{#each visibleModels as id, i (id)}
+										<!-- Keyboard selection is handled on the input via aria-activedescendant. -->
+										<!-- svelte-ignore a11y_click_events_have_key_events -->
+										<li
+											id={`model-option-${i}`}
+											class="model-option"
+											class:model-option--active={i === activeIndex}
+											role="option"
+											aria-selected={i === activeIndex}
+											onmousedown={(e) => e.preventDefault()}
+											onclick={() => selectModel(id)}
+										>
+											{id}
+										</li>
+									{/each}
+									{#if hiddenModelCount}
+										<li class="model-list-more" role="presentation">
+											{hiddenModelCount} more — keep typing to narrow
+										</li>
+									{/if}
+								</ul>
+							{/if}
+						</div>
+
+						{#if modelsError}
+							<p class="field-note">{modelsError} You can still type an ID.</p>
+						{:else if modelsLoading}
+							<p class="field-note">Loading available models…</p>
+						{:else if models.length}
+							<p class="field-note">
+								{models.length} models available. Pick one or type an ID.
+							</p>
+						{:else if !canFetchModels}
+							<p class="field-note">
+								Set the endpoint to load available models, or type an ID.
+							</p>
+						{:else}
+							<p class="field-note">
+								Type an ID, or focus the field to load the endpoint's model list.
+							</p>
+						{/if}
+					</div>
+				</div>
+
+				<div class="test-row">
 					<button
 						type="button"
-						class="toggle-btn"
-						onclick={() => (showApiKey = !showApiKey)}
+						class="btn btn-secondary"
+						disabled={testing}
+						onclick={handleTest}
 					>
-						{showApiKey ? 'Hide' : 'Show'}
+						{#if testing}<span class="spinner" aria-hidden="true"></span>{/if}
+						{testing ? 'Testing…' : 'Test connection'}
 					</button>
-				</div>
-				<p class="field-note">
-					Bearer token sent with each request when set. Leave blank to use the stored key,
-					or when the server needs no key.
-				</p>
-			</div>
-
-			<div class="field">
-				<label for="model">Model</label>
-				<div class="combobox" bind:this={comboboxEl}>
-					<input
-						id="model"
-						class="input"
-						type="text"
-						bind:this={modelInputEl}
-						bind:value={model}
-						placeholder="gpt-4o-mini"
-						spellcheck="false"
-						autocomplete="off"
-						role="combobox"
-						aria-expanded={listOpen}
-						aria-controls="model-list"
-						aria-autocomplete="list"
-						aria-activedescendant={activeIndex >= 0
-							? `model-option-${activeIndex}`
-							: undefined}
-						oninput={handleModelInput}
-						onfocus={handleModelFocus}
-						onkeydown={handleModelKeydown}
-					/>
-
-					{#if listOpen && visibleModels.length}
-						<ul id="model-list" class="model-list" role="listbox" aria-label="Available models">
-							{#each visibleModels as id, i (id)}
-								<!-- Keyboard selection is handled on the input via aria-activedescendant. -->
-								<!-- svelte-ignore a11y_click_events_have_key_events -->
-								<li
-									id={`model-option-${i}`}
-									class="model-option"
-									class:model-option--active={i === activeIndex}
-									role="option"
-									aria-selected={i === activeIndex}
-									onmousedown={(e) => e.preventDefault()}
-									onclick={() => selectModel(id)}
-								>
-									{id}
-								</li>
-							{/each}
-							{#if hiddenModelCount}
-								<li class="model-list-more" role="presentation">
-									{hiddenModelCount} more — keep typing to narrow
-								</li>
-							{/if}
-						</ul>
+					{#if testResult}
+						<p
+							class="form-status"
+							class:form-status--ok={testResult.ok}
+							class:form-status--error={!testResult.ok}
+							role="status"
+						>
+							{testResult.message}
+						</p>
 					{/if}
 				</div>
-
-				{#if modelsError}
-					<p class="field-note">{modelsError} You can still type an ID.</p>
-				{:else if modelsLoading}
-					<p class="field-note">Loading available models…</p>
-				{:else if models.length}
-					<p class="field-note">
-						{models.length} models available. Pick one or type an ID.
-					</p>
-				{:else if !canFetchModels}
-					<p class="field-note">
-						Set the endpoint to load available models, or type an ID.
-					</p>
-				{:else}
-					<p class="field-note">
-						Type an ID, or focus the field to load the endpoint's model list.
-					</p>
-				{/if}
 			</div>
-
-		</div>
-
-		<h2 class="group-title">Writing</h2>
-		<div class="group">
-			<div class="field">
-				<label for="custom-instructions">Custom instructions</label>
-				<textarea
-					id="custom-instructions"
-					class="input textarea"
-					rows="3"
-					maxlength="2000"
-					bind:value={customInstructions}
-					placeholder="Language, spelling, slang policy, or house style."
-				></textarea>
-				<p class="field-note">
-					Applied in every mode. They override style and wording, but never the output
-					format. {customInstructions.length.toLocaleString()}/2,000 characters.
-				</p>
-			</div>
-
-			<div class="field">
-				<label for="email-greeting">Email greeting</label>
-				<input
-					id="email-greeting"
-					class="input"
-					type="text"
-					bind:value={emailGreeting}
-					placeholder="Hi,"
-				/>
-				<p class="field-note">
-					Exact first line of every email. Leave blank to let the model choose one.
-				</p>
-			</div>
-
-			<div class="field">
-				<label for="email-sign-off">Email sign-off</label>
-				<textarea
-					id="email-sign-off"
-					class="input textarea"
-					rows="3"
-					bind:value={emailSignOff}
-					placeholder={'Regards,\nSam'}
-				></textarea>
-				<p class="field-note">
-					Exact closing lines of every email; put your name here if you want one. Leave
-					blank to let the model choose.
-				</p>
-			</div>
-		</div>
-
-		<h2 class="group-title">Appearance</h2>
-		<div class="group">
-			<div class="field">
-				<label for="theme">Theme</label>
-				<select id="theme" class="select" bind:value={theme}>
-					<option value="system">System</option>
-					<option value="light">Light</option>
-					<option value="dark">Dark</option>
-				</select>
-				<p class="field-note">System follows your macOS appearance.</p>
-			</div>
-		</div>
-
-		{#if error}
-			<p class="form-status form-status--error" role="alert">{error}</p>
-		{/if}
-
-		{#if testResult}
-			<p
-				class="form-status"
-				class:form-status--ok={testResult.ok}
-				class:form-status--error={!testResult.ok}
-				role="status"
+		{:else if section === 'writing'}
+			<div
+				id="settings-panel-writing"
+				class="pane"
+				role="tabpanel"
+				aria-labelledby="settings-tab-writing"
+				tabindex="0"
 			>
-				{testResult.message}
-			</p>
-		{/if}
+				<h2 class="pane-title">Writing</h2>
+				<p class="pane-description">Instructions and email defaults.</p>
 
+				<div class="group">
+					<div class="field">
+						<label for="custom-instructions">Custom instructions</label>
+						<textarea
+							id="custom-instructions"
+							class="input textarea"
+							rows="3"
+							maxlength="2000"
+							bind:value={customInstructions}
+							placeholder="Language, spelling, slang policy, or house style."
+						></textarea>
+						<p class="field-note">
+							Applied in every mode. They override style and wording, but never the output
+							format. {customInstructions.length.toLocaleString()}/2,000 characters.
+						</p>
+					</div>
+
+					<div class="field">
+						<label for="email-greeting">Email greeting</label>
+						<input
+							id="email-greeting"
+							class="input"
+							type="text"
+							bind:value={emailGreeting}
+							placeholder="Hi,"
+						/>
+						<p class="field-note">
+							Exact first line of every email. Leave blank to let the model choose one.
+						</p>
+					</div>
+
+					<div class="field">
+						<label for="email-sign-off">Email sign-off</label>
+						<textarea
+							id="email-sign-off"
+							class="input textarea"
+							rows="3"
+							bind:value={emailSignOff}
+							placeholder={'Regards,\nSam'}
+						></textarea>
+						<p class="field-note">
+							Exact closing lines of every email; put your name here if you want one. Leave
+							blank to let the model choose.
+						</p>
+					</div>
+				</div>
+			</div>
+		{:else}
+			<div
+				id="settings-panel-appearance"
+				class="pane"
+				role="tabpanel"
+				aria-labelledby="settings-tab-appearance"
+				tabindex="0"
+			>
+				<h2 class="pane-title">Appearance</h2>
+				<p class="pane-description">Theme and display.</p>
+
+				<div class="group">
+					<div class="field">
+						<label for="theme">Theme</label>
+						<select id="theme" class="select" bind:value={theme}>
+							<option value="system">System</option>
+							<option value="light">Light</option>
+							<option value="dark">Dark</option>
+						</select>
+						<p class="field-note">System follows your macOS appearance.</p>
+					</div>
+				</div>
+			</div>
+		{/if}
 	</main>
 
 	<footer class="page-footer">
 		<div class="page-footer-inner">
-			<button type="button" class="btn btn-secondary" disabled={testing} onclick={handleTest}>
-				{#if testing}<span class="spinner" aria-hidden="true"></span>{/if}
-				{testing ? 'Testing…' : 'Test connection'}
-			</button>
+			{#if error}
+				<p class="form-status form-status--error" role="alert">{error}</p>
+			{/if}
 			<div class="footer-actions">
 				<button type="button" class="btn btn-secondary" onclick={onClose}>Cancel</button>
 				<button type="button" class="btn btn-primary" onclick={handleSave}>Save</button>
@@ -443,11 +553,14 @@
 	.page {
 		flex: 1;
 		min-height: 0;
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: 176px minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr) auto;
 	}
 
 	.page-header {
+		grid-column: 1 / -1;
+		grid-row: 1;
 		display: flex;
 		align-items: center;
 		height: 49px;
@@ -461,21 +574,75 @@
 		font-weight: 600;
 	}
 
-	.page-body {
-		flex: 1;
+	.settings-rail {
+		grid-column: 1;
+		grid-row: 2;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: 0.75rem;
+		border-right: 1px solid var(--color-hairline);
 		overflow-y: auto;
+	}
+
+	.rail-item {
+		display: flex;
+		align-items: center;
+		height: 30px;
+		padding: 0 0.625rem;
+		border: none;
+		border-radius: var(--radius-sm);
+		background: transparent;
+		color: var(--color-text-muted);
+		font-family: inherit;
+		font-size: 13px;
+		font-weight: 500;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			background-color 0.15s var(--ease),
+			color 0.15s var(--ease);
+	}
+
+	.rail-item:hover {
+		background: var(--color-control);
+		color: var(--color-text);
+	}
+
+	.rail-item--active {
+		background: var(--color-control);
+		color: var(--color-text);
+		font-weight: 600;
+	}
+
+	.rail-item:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px var(--color-focus);
+	}
+
+	.settings-pane {
+		grid-column: 2;
+		grid-row: 2;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 1.5rem;
+	}
+
+	.pane {
 		width: 100%;
 		max-width: 600px;
 		margin: 0 auto;
-		padding: 1.75rem 1.5rem 2rem;
 	}
 
-	.group-title {
-		margin: 0 0 0.5rem 0.25rem;
-		font-size: 11px;
+	.pane-title {
+		margin: 0;
+		font-size: 15px;
 		font-weight: 600;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
+	}
+
+	.pane-description {
+		margin: 0.2rem 0 1.25rem;
+		font-size: 12px;
 		color: var(--color-text-muted);
 	}
 
@@ -503,6 +670,18 @@
 		margin: 0.4rem 0 0;
 		font-size: 12px;
 		color: var(--color-text-muted);
+	}
+
+	.test-row {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 0.875rem;
+	}
+
+	.test-row .form-status {
+		margin: 0;
+		font-size: 12px;
 	}
 
 	.combobox {
@@ -608,7 +787,8 @@
 	}
 
 	.page-footer {
-		flex-shrink: 0;
+		grid-column: 1 / -1;
+		grid-row: 3;
 		border-top: 1px solid var(--color-hairline);
 		padding: 0.75rem 1.5rem;
 	}
@@ -616,11 +796,13 @@
 	.page-footer-inner {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		justify-content: flex-end;
 		gap: 0.75rem;
 		width: 100%;
-		max-width: 600px;
-		margin: 0 auto;
+	}
+
+	.page-footer .form-status {
+		margin: 0 auto 0 0;
 	}
 
 	.footer-actions {
