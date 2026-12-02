@@ -8,6 +8,12 @@
 		{ id: 'appearance', label: 'Appearance' },
 	];
 
+	const THEMES = [
+		{ value: 'system', label: 'System' },
+		{ value: 'light', label: 'Light' },
+		{ value: 'dark', label: 'Dark' },
+	];
+
 	let { settings, onSave, onClose } = $props();
 
 	// Seed the form from the incoming settings. The page is remounted on each
@@ -272,6 +278,13 @@
 <div class="page">
 	<header class="page-header">
 		<h1 id="settings-title" class="page-title">Settings</h1>
+		{#if error}
+			<p class="header-status" role="alert">{error}</p>
+		{/if}
+		<div class="header-actions">
+			<button type="button" class="btn btn-ghost" onclick={onClose}>Cancel</button>
+			<button type="button" class="btn btn-primary" onclick={handleSave}>Save</button>
+		</div>
 	</header>
 
 	<div
@@ -294,7 +307,23 @@
 				onclick={() => selectSection(item.id)}
 				onkeydown={handleSectionKeydown}
 			>
-				{item.label}
+				{#if item.id === 'connection'}
+					<svg class="rail-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M9 2v5M15 2v5M6 7h12v3a6 6 0 0 1-12 0Z" />
+						<path d="M12 16v6" />
+					</svg>
+				{:else if item.id === 'writing'}
+					<svg class="rail-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+						<path d="M13 5l4 4" />
+					</svg>
+				{:else}
+					<svg class="rail-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<circle cx="12" cy="12" r="4" />
+						<path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" />
+					</svg>
+				{/if}
+				<span>{item.label}</span>
 			</button>
 		{/each}
 	</div>
@@ -308,12 +337,16 @@
 				aria-labelledby="settings-tab-connection"
 				tabindex="0"
 			>
-				<h2 class="pane-title">Connection</h2>
-				<p class="pane-description">Endpoint, credentials, and model.</p>
+				<p class="section-label">Server</p>
 
-				<div class="group">
-					<div class="field">
-						<label for="endpoint">Endpoint URL</label>
+				<div class="row">
+					<div class="row-label">
+						<label for="endpoint">Endpoint</label>
+						<p class="field-note">
+							OpenAI-compatible base URL. `/chat/completions` is appended automatically.
+						</p>
+					</div>
+					<div class="row-control">
 						<input
 							id="endpoint"
 							class="input"
@@ -323,13 +356,18 @@
 							spellcheck="false"
 							oninput={handleEndpointInput}
 						/>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="row-label">
+						<label for="api-key">API key</label>
 						<p class="field-note">
-							OpenAI-compatible API base URL. `/chat/completions` is appended automatically.
+							Bearer token sent with each request when set. Leave blank to use the stored key,
+							or when the server needs no key.
 						</p>
 					</div>
-
-					<div class="field">
-						<label for="api-key">API Key (optional)</label>
+					<div class="row-control">
 						<div class="password-wrap">
 							<input
 								id="api-key"
@@ -349,14 +387,31 @@
 								{showApiKey ? 'Hide' : 'Show'}
 							</button>
 						</div>
-						<p class="field-note">
-							Bearer token sent with each request when set. Leave blank to use the stored key,
-							or when the server needs no key.
-						</p>
 					</div>
+				</div>
 
-					<div class="field">
+				<div class="row">
+					<div class="row-label">
 						<label for="model">Model</label>
+						{#if modelsError}
+							<p class="field-note">{modelsError} You can still type an ID.</p>
+						{:else if modelsLoading}
+							<p class="field-note">Loading available models…</p>
+						{:else if models.length}
+							<p class="field-note">
+								{models.length} models available. Pick one or type an ID.
+							</p>
+						{:else if !canFetchModels}
+							<p class="field-note">
+								Set the endpoint to load available models, or type an ID.
+							</p>
+						{:else}
+							<p class="field-note">
+								Type an ID, or focus the field to load the endpoint's model list.
+							</p>
+						{/if}
+					</div>
+					<div class="row-control">
 						<div class="combobox" bind:this={comboboxEl}>
 							<input
 								id="model"
@@ -409,47 +464,32 @@
 								</ul>
 							{/if}
 						</div>
-
-						{#if modelsError}
-							<p class="field-note">{modelsError} You can still type an ID.</p>
-						{:else if modelsLoading}
-							<p class="field-note">Loading available models…</p>
-						{:else if models.length}
-							<p class="field-note">
-								{models.length} models available. Pick one or type an ID.
-							</p>
-						{:else if !canFetchModels}
-							<p class="field-note">
-								Set the endpoint to load available models, or type an ID.
-							</p>
-						{:else}
-							<p class="field-note">
-								Type an ID, or focus the field to load the endpoint's model list.
-							</p>
-						{/if}
 					</div>
 				</div>
 
-				<div class="test-row">
-					<button
-						type="button"
-						class="btn btn-secondary"
-						disabled={testing}
-						onclick={handleTest}
-					>
-						{#if testing}<span class="spinner" aria-hidden="true"></span>{/if}
-						{testing ? 'Testing…' : 'Test connection'}
-					</button>
-					{#if testResult}
-						<p
-							class="form-status"
-							class:form-status--ok={testResult.ok}
-							class:form-status--error={!testResult.ok}
-							role="status"
+				<div class="row">
+					<div class="row-label"></div>
+					<div class="row-control test-control">
+						{#if testResult}
+							<p
+								class="form-status"
+								class:form-status--ok={testResult.ok}
+								class:form-status--error={!testResult.ok}
+								role="status"
+							>
+								{testResult.message}
+							</p>
+						{/if}
+						<button
+							type="button"
+							class="btn btn-secondary"
+							disabled={testing}
+							onclick={handleTest}
 						>
-							{testResult.message}
-						</p>
-					{/if}
+							{#if testing}<span class="spinner" aria-hidden="true"></span>{/if}
+							{testing ? 'Testing…' : 'Test connection'}
+						</button>
+					</div>
 				</div>
 			</div>
 		{:else if section === 'writing'}
@@ -460,12 +500,17 @@
 				aria-labelledby="settings-tab-writing"
 				tabindex="0"
 			>
-				<h2 class="pane-title">Writing</h2>
-				<p class="pane-description">Instructions and email defaults.</p>
+				<p class="section-label">Writing</p>
 
-				<div class="group">
-					<div class="field">
+				<div class="row">
+					<div class="row-label">
 						<label for="custom-instructions">Custom instructions</label>
+						<p class="field-note">
+							Applied in every mode. They override style and wording, but never the output
+							format. {customInstructions.length.toLocaleString()}/2,000 characters.
+						</p>
+					</div>
+					<div class="row-control">
 						<textarea
 							id="custom-instructions"
 							class="input textarea"
@@ -474,14 +519,19 @@
 							bind:value={customInstructions}
 							placeholder="Language, spelling, slang policy, or house style."
 						></textarea>
+					</div>
+				</div>
+
+				<p class="section-label section-label--spaced">Email defaults</p>
+
+				<div class="row">
+					<div class="row-label">
+						<label for="email-greeting">Email greeting</label>
 						<p class="field-note">
-							Applied in every mode. They override style and wording, but never the output
-							format. {customInstructions.length.toLocaleString()}/2,000 characters.
+							Exact first line of every email. Leave blank to let the model choose one.
 						</p>
 					</div>
-
-					<div class="field">
-						<label for="email-greeting">Email greeting</label>
+					<div class="row-control">
 						<input
 							id="email-greeting"
 							class="input"
@@ -489,13 +539,18 @@
 							bind:value={emailGreeting}
 							placeholder="Hi,"
 						/>
+					</div>
+				</div>
+
+				<div class="row">
+					<div class="row-label">
+						<label for="email-sign-off">Email sign-off</label>
 						<p class="field-note">
-							Exact first line of every email. Leave blank to let the model choose one.
+							Exact closing lines of every email; put your name here if you want one. Leave
+							blank to let the model choose.
 						</p>
 					</div>
-
-					<div class="field">
-						<label for="email-sign-off">Email sign-off</label>
+					<div class="row-control">
 						<textarea
 							id="email-sign-off"
 							class="input textarea"
@@ -503,10 +558,6 @@
 							bind:value={emailSignOff}
 							placeholder={'Regards,\nSam'}
 						></textarea>
-						<p class="field-note">
-							Exact closing lines of every email; put your name here if you want one. Leave
-							blank to let the model choose.
-						</p>
 					</div>
 				</div>
 			</div>
@@ -518,35 +569,33 @@
 				aria-labelledby="settings-tab-appearance"
 				tabindex="0"
 			>
-				<h2 class="pane-title">Appearance</h2>
-				<p class="pane-description">Theme and display.</p>
+				<p class="section-label">Appearance</p>
 
-				<div class="group">
-					<div class="field">
-						<label for="theme">Theme</label>
-						<select id="theme" class="select" bind:value={theme}>
-							<option value="system">System</option>
-							<option value="light">Light</option>
-							<option value="dark">Dark</option>
-						</select>
+				<div class="row">
+					<div class="row-label">
+						<span id="theme-label" class="row-title">Theme</span>
 						<p class="field-note">System follows your macOS appearance.</p>
+					</div>
+					<div class="row-control">
+						<div class="segmented" role="radiogroup" aria-labelledby="theme-label">
+							{#each THEMES as item (item.value)}
+								<label class="segment">
+									<input
+										class="sr-only"
+										type="radio"
+										name="settings-theme"
+										value={item.value}
+										bind:group={theme}
+									/>
+									<span>{item.label}</span>
+								</label>
+							{/each}
+						</div>
 					</div>
 				</div>
 			</div>
 		{/if}
 	</main>
-
-	<footer class="page-footer">
-		<div class="page-footer-inner">
-			{#if error}
-				<p class="form-status form-status--error" role="alert">{error}</p>
-			{/if}
-			<div class="footer-actions">
-				<button type="button" class="btn btn-secondary" onclick={onClose}>Cancel</button>
-				<button type="button" class="btn btn-primary" onclick={handleSave}>Save</button>
-			</div>
-		</div>
-	</footer>
 </div>
 
 <style>
@@ -554,8 +603,8 @@
 		flex: 1;
 		min-height: 0;
 		display: grid;
-		grid-template-columns: 176px minmax(0, 1fr);
-		grid-template-rows: auto minmax(0, 1fr) auto;
+		grid-template-columns: 208px minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
 	}
 
 	.page-header {
@@ -563,15 +612,37 @@
 		grid-row: 1;
 		display: flex;
 		align-items: center;
-		height: 49px;
-		padding: 0 1.5rem;
+		gap: 0.75rem;
+		height: 44px;
+		padding: 0 1rem 0 1.25rem;
 		border-bottom: 1px solid var(--color-hairline);
 	}
 
 	.page-title {
-		margin: 0;
-		font-size: 13px;
+		margin: 0 auto 0 0;
+		font-size: 15px;
 		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.header-status {
+		margin: 0;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 12px;
+		color: var(--color-error);
+	}
+
+	.header-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.header-actions .btn {
+		height: 26px;
 	}
 
 	.settings-rail {
@@ -579,8 +650,9 @@
 		grid-row: 2;
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		padding: 0.75rem;
+		gap: 1px;
+		padding: 0.5rem;
+		background: var(--color-bg-subtle);
 		border-right: 1px solid var(--color-hairline);
 		overflow-y: auto;
 	}
@@ -588,15 +660,17 @@
 	.rail-item {
 		display: flex;
 		align-items: center;
-		height: 30px;
-		padding: 0 0.625rem;
+		gap: 0.5rem;
+		width: 100%;
+		height: 28px;
+		padding: 0 0.5rem;
 		border: none;
-		border-radius: var(--radius-sm);
+		border-radius: 6px;
 		background: transparent;
 		color: var(--color-text-muted);
 		font-family: inherit;
 		font-size: 13px;
-		font-weight: 500;
+		font-weight: 400;
 		text-align: left;
 		cursor: pointer;
 		transition:
@@ -610,9 +684,18 @@
 	}
 
 	.rail-item--active {
-		background: var(--color-control);
+		background: var(--color-control-hover);
 		color: var(--color-text);
-		font-weight: 600;
+		font-weight: 500;
+	}
+
+	.rail-icon {
+		flex-shrink: 0;
+		color: var(--color-text-faint);
+	}
+
+	.rail-item--active .rail-icon {
+		color: var(--color-primary);
 	}
 
 	.rail-item:focus-visible {
@@ -625,63 +708,91 @@
 		grid-row: 2;
 		min-height: 0;
 		overflow-y: auto;
-		padding: 1.5rem;
+		padding: 1.25rem 1.5rem 2rem;
 	}
 
 	.pane {
 		width: 100%;
-		max-width: 600px;
-		margin: 0 auto;
+		max-width: 760px;
 	}
 
-	.pane-title {
+	.section-label {
 		margin: 0;
-		font-size: 15px;
+		font-size: 10.5px;
 		font-weight: 600;
-	}
-
-	.pane-description {
-		margin: 0.2rem 0 1.25rem;
-		font-size: 12px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 		color: var(--color-text-muted);
 	}
 
-	.group {
-		border-radius: var(--radius-lg);
-		background: var(--color-bg-subtle);
-		box-shadow: inset 0 0 0 1px var(--color-hairline);
+	.section-label--spaced {
+		margin-top: 1.75rem;
 	}
 
-	.field {
-		padding: 0.875rem 1rem;
+	.row {
+		display: grid;
+		grid-template-columns: 240px minmax(0, 1fr);
+		gap: 0 1.25rem;
+		align-items: center;
+		min-height: 44px;
+		padding: 0.5rem 0;
 	}
 
-	.field + .field {
+	.row + .row {
 		border-top: 1px solid var(--color-hairline);
 	}
 
-	.field label {
+	.row-label {
+		min-width: 0;
+	}
+
+	.row-label label,
+	.row-title {
 		display: block;
-		margin-bottom: 0.4rem;
 		font-weight: 500;
 	}
 
 	.field-note {
-		margin: 0.4rem 0 0;
-		font-size: 12px;
+		margin: 0.15rem 0 0;
+		font-size: 11px;
+		line-height: 1.4;
 		color: var(--color-text-muted);
 	}
 
-	.test-row {
+	.row-control {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
-		margin-top: 0.875rem;
+		justify-content: flex-end;
+		gap: 0.5rem;
+		min-width: 0;
 	}
 
-	.test-row .form-status {
+	.row-control .input {
+		width: min(100%, 388px);
+	}
+
+	.row-control .combobox,
+	.row-control .password-wrap {
+		width: min(100%, 388px);
+	}
+
+	.row-control .textarea {
+		width: 100%;
+	}
+
+	.test-control {
+		min-height: 28px;
+		flex-wrap: wrap;
+	}
+
+	.test-control .btn {
+		margin-left: auto;
+	}
+
+	.test-control .form-status {
 		margin: 0;
-		font-size: 12px;
+		font-size: 11.5px;
+		text-align: left;
 	}
 
 	.combobox {
@@ -690,40 +801,39 @@
 
 	.textarea {
 		height: auto;
-		min-height: 66px;
-		padding: 0.5rem 0.625rem;
+		min-height: 58px;
+		padding: 0.4rem 0.55rem;
 		line-height: 1.45;
 		resize: vertical;
 	}
 
 	.password-wrap {
 		display: flex;
+		align-items: center;
 		gap: 0.5rem;
 	}
 
 	.password-wrap .input {
 		flex: 1 1 auto;
 		min-width: 0;
+		width: 100%;
 	}
 
 	.toggle-btn {
 		flex-shrink: 0;
-		min-width: 4.5rem;
-		height: 30px;
-		padding: 0 0.75rem;
+		padding: 0 0.25rem;
 		border: none;
-		border-radius: var(--radius-sm);
-		background: var(--color-control);
-		color: var(--color-text);
+		border-radius: 4px;
+		background: none;
+		color: var(--color-primary);
 		font-size: 12px;
 		font-family: inherit;
 		cursor: pointer;
 		white-space: nowrap;
-		transition: background-color 0.15s var(--ease);
 	}
 
 	.toggle-btn:hover {
-		background: var(--color-control-hover);
+		text-decoration: underline;
 	}
 
 	.toggle-btn:focus-visible {
@@ -773,7 +883,7 @@
 	}
 
 	.form-status {
-		margin: 0.875rem 0.25rem 0;
+		margin: 0.5rem 0 0;
 		line-height: 1.4;
 		word-break: break-word;
 	}
@@ -786,27 +896,21 @@
 		color: var(--color-error);
 	}
 
-	.page-footer {
-		grid-column: 1 / -1;
-		grid-row: 3;
-		border-top: 1px solid var(--color-hairline);
-		padding: 0.75rem 1.5rem;
-	}
+	@media (max-width: 840px) {
+		.row {
+			grid-template-columns: 1fr;
+			gap: 0.35rem;
+			align-items: start;
+		}
 
-	.page-footer-inner {
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 0.75rem;
-		width: 100%;
-	}
+		.row-control {
+			justify-content: flex-start;
+		}
 
-	.page-footer .form-status {
-		margin: 0 auto 0 0;
-	}
-
-	.footer-actions {
-		display: flex;
-		gap: 0.5rem;
+		.row-control .input,
+		.row-control .combobox,
+		.row-control .password-wrap {
+			width: 100%;
+		}
 	}
 </style>

@@ -501,39 +501,8 @@
 		flex: 1;
 	}
 
-	.segmented {
-		display: inline-flex;
-		padding: 2px;
-		border-radius: var(--radius);
-		background: var(--color-control);
-	}
-
-	.segment {
-		position: relative;
+	.toolbar .segment {
 		padding: 0.3rem 0.875rem;
-		border-radius: var(--radius-sm);
-		font-weight: 500;
-		color: var(--color-text-muted);
-		cursor: pointer;
-		transition:
-			background-color 0.15s var(--ease),
-			color 0.15s var(--ease);
-	}
-
-	.segment:hover {
-		color: var(--color-text);
-	}
-
-	.segment:has(input:checked) {
-		background: var(--color-bg-elevated);
-		color: var(--color-text);
-		box-shadow:
-			0 1px 2px rgba(0, 0, 0, 0.12),
-			0 0 0 0.5px rgba(0, 0, 0, 0.06);
-	}
-
-	.segment:has(input:focus-visible) {
-		box-shadow: 0 0 0 3px var(--color-focus);
 	}
 
 	.tone {
