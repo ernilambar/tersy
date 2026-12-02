@@ -1,3 +1,5 @@
+<img src="assets/icon.png" alt="Tersy icon" width="128">
+
 # Tersy
 
 Proofread and rewrite text through any OpenAI-compatible API. Svelte 5 + Vite frontend, Go (Wails 3) backend, packaged as a native macOS `.app`/`.dmg`. Apple Silicon and macOS 15+ only.

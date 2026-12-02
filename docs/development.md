@@ -79,7 +79,18 @@ Generated bindings must not be edited by hand. After changing exported Go servic
 | `settings.go` | Settings persistence |
 | `scripts/` | Development and release scripts |
 | `build/` | Wails app metadata and macOS packaging assets |
-| `assets/icon.png` | Source icon (1024×1024) |
+| `assets/icon.png` | Icon for docs (1024×1024 copy of `build/appicon.png`) |
+| `build/appicon.png` | App icon source (1024×1024) |
+| `build/darwin/icons.icns` | App and DMG volume icon, generated from `build/appicon.png` |
+| `build/darwin/dmg-file-icon.icns` | DMG file icon (same artwork as `icons.icns`) |
+
+To change the icon, replace `build/appicon.png` and `assets/icon.png`, then regenerate the `.icns` files:
+
+```bash
+cd build && wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename /tmp/tersy-icon.ico && cd ..
+cp build/darwin/icons.icns build/darwin/dmg-file-icon.icns
+cp build/appicon.png build/darwin/dmg-file-icon.png
+```
 
 ## Quality gate
 
