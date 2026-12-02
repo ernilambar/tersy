@@ -57,6 +57,7 @@ Use pnpm, not npm or yarn; the lockfile is `frontend/pnpm-lock.yaml`.
 
 - `main.go` creates the Wails application and window, and embeds `frontend/dist`.
 - `service.go` exposes the bound service: `GetSettings`, `SaveSettings`, `ListModels`, `TestConnection`, and `Generate`.
+- `open_file.go` shows the native open panel and loads UTF-8 text files for the input pane.
 - `api.go` performs HTTP calls to `{endpoint}/chat/completions` and `{endpoint}/models`.
 - `prompts.go` builds the proofread/email prompts and tone instructions.
 - `settings.go` owns settings persistence and permissions.
@@ -72,6 +73,7 @@ Generated bindings must not be edited by hand. After changing exported Go servic
 | `frontend/bindings/` | Generated JS bindings (do not edit) |
 | `main.go` | Wails entrypoint and window setup |
 | `service.go` | Bound service methods |
+| `open_file.go` | Open panel and text file loading |
 | `api.go` | HTTP client, endpoint handling, response metadata |
 | `prompts.go` | Prompts and tone instructions |
 | `settings.go` | Settings persistence |

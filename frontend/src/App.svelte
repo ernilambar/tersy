@@ -53,11 +53,13 @@
 		const offGenerate = Events.On('app:generate', generate);
 		const offCopy = Events.On('app:copy-output', handleCopy);
 		const offNew = Events.On('app:new', resetTask);
+		const offOpen = Events.On('app:open-file', (event) => handleOpenFile(event.data));
 		return () => {
 			offSettings();
 			offGenerate();
 			offCopy();
 			offNew();
+			offOpen();
 		};
 	});
 
@@ -363,10 +365,8 @@
 	}
 
 	// Clears the current task but keeps mode/tone, which are sticky
-	// preferences. Guarded because a queued or in-flight generation would
-	// otherwise repopulate the panes after the reset.
-	function resetTask() {
-		if (generating) return;
+	// preferences.
+	function clearTaskState() {
 		debouncedGenerate.cancel();
 		if (inputErrorTimeoutId) {
 			clearTimeout(inputErrorTimeoutId);
@@ -385,7 +385,39 @@
 		charCountError = false;
 		copyShowingCopied = false;
 		setNotice();
+	}
+
+	// Guarded because a queued or in-flight generation would otherwise
+	// repopulate the panes after the reset.
+	function resetTask() {
+		if (generating) return;
+		clearTaskState();
 		if (page === 'editor') textareaEl?.focus();
+	}
+
+	// The backend validates and loads the file; this only owns the UI state.
+	// A cancelled dialog emits nothing, so the current task stays untouched.
+	function handleOpenFile(result) {
+		if (!result?.ok) {
+			if (result?.message) setNotice(result.message, 'error');
+			return;
+		}
+		if (generating) {
+			setNotice('Wait for the current generation to finish.', 'error');
+			return;
+		}
+		const content = result.content ?? '';
+		if (content.length > MAX_LENGTH) {
+			setNotice(`File is too large. Maximum ${MAX_LENGTH} characters.`, 'error');
+			return;
+		}
+		clearTaskState();
+		inputValue = content;
+		page = 'editor';
+		requestAnimationFrame(() => {
+			textareaEl?.focus();
+			if (textareaEl) textareaEl.scrollTop = 0;
+		});
 	}
 
 	async function handleSettingsSave() {
