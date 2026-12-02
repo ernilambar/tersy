@@ -157,14 +157,6 @@ func buildMenu(app *application.App) *application.Menu {
 	editMenu.AddSeparator()
 	editMenu.AddRole(application.SpeechMenu)
 
-	actionsMenu := menu.AddSubmenu("Actions")
-	actionsMenu.Add("Generate").
-		SetAccelerator("CmdOrCtrl+Return").
-		OnClick(func(*application.Context) { app.Event.Emit("app:generate") })
-	actionsMenu.Add("Copy Output").
-		SetAccelerator("CmdOrCtrl+Shift+C").
-		OnClick(func(*application.Context) { app.Event.Emit("app:copy-output") })
-
 	windowMenu := menu.AddSubmenu("Window")
 	windowMenu.AddRole(application.Minimise)
 	windowMenu.AddRole(application.Zoom)
