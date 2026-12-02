@@ -343,7 +343,7 @@
 					<div class="row-label">
 						<label for="endpoint">Endpoint</label>
 						<p class="field-note">
-							OpenAI-compatible base URL. `/chat/completions` is appended automatically.
+							OpenAI-compatible base URL.
 						</p>
 					</div>
 					<div class="row-control">
@@ -363,8 +363,7 @@
 					<div class="row-label">
 						<label for="api-key">API key</label>
 						<p class="field-note">
-							Bearer token sent with each request when set. Leave blank to use the stored key,
-							or when the server needs no key.
+							Leave blank to keep the stored key.
 						</p>
 					</div>
 					<div class="row-control">
@@ -394,20 +393,12 @@
 					<div class="row-label">
 						<label for="model">Model</label>
 						{#if modelsError}
-							<p class="field-note">{modelsError} You can still type an ID.</p>
+							<p class="field-note">{modelsError}</p>
 						{:else if modelsLoading}
-							<p class="field-note">Loading available models…</p>
+							<p class="field-note">Loading models…</p>
 						{:else if models.length}
 							<p class="field-note">
-								{models.length} models available. Pick one or type an ID.
-							</p>
-						{:else if !canFetchModels}
-							<p class="field-note">
-								Set the endpoint to load available models, or type an ID.
-							</p>
-						{:else}
-							<p class="field-note">
-								Type an ID, or focus the field to load the endpoint's model list.
+								{models.length} models available.
 							</p>
 						{/if}
 					</div>
@@ -506,8 +497,7 @@
 					<div class="row-label">
 						<label for="custom-instructions">Custom instructions</label>
 						<p class="field-note">
-							Applied in every mode. They override style and wording, but never the output
-							format. {customInstructions.length.toLocaleString()}/2,000 characters.
+							Applied in every mode. {customInstructions.length.toLocaleString()}/2,000
 						</p>
 					</div>
 					<div class="row-control">
@@ -528,7 +518,7 @@
 					<div class="row-label">
 						<label for="email-greeting">Email greeting</label>
 						<p class="field-note">
-							Exact first line of every email. Leave blank to let the model choose one.
+							Leave blank to let the model choose.
 						</p>
 					</div>
 					<div class="row-control">
@@ -546,8 +536,7 @@
 					<div class="row-label">
 						<label for="email-sign-off">Email sign-off</label>
 						<p class="field-note">
-							Exact closing lines of every email; put your name here if you want one. Leave
-							blank to let the model choose.
+							Leave blank to let the model choose.
 						</p>
 					</div>
 					<div class="row-control">
@@ -574,7 +563,6 @@
 				<div class="row">
 					<div class="row-label">
 						<span id="theme-label" class="row-title">Theme</span>
-						<p class="field-note">System follows your macOS appearance.</p>
 					</div>
 					<div class="row-control">
 						<div class="segmented" role="radiogroup" aria-labelledby="theme-label">
