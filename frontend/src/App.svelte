@@ -456,10 +456,10 @@
 		{#if settingsLoaded && !isConfigured}
 			<div class="setup-banner" role="status">
 				<p class="setup-banner-text">
-					<strong>No model configured.</strong>
-					Add an OpenAI-compatible endpoint and model to start.
+					<strong>Connect an AI service to start.</strong>
+					Add your provider details in Settings.
 				</p>
-				<button type="button" class="btn btn-primary" onclick={openSettings}>Open Settings</button>
+				<button type="button" class="btn btn-primary" onclick={openSettings}>Set Up</button>
 			</div>
 		{/if}
 		<header class="toolbar">

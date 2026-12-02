@@ -213,7 +213,7 @@
 
 	function validateEndpoint() {
 		if (!endpoint.trim()) {
-			error = 'Endpoint URL is required.';
+			error = 'API URL is required.';
 			return false;
 		}
 		return true;
@@ -337,13 +337,13 @@
 				aria-labelledby="settings-tab-connection"
 				tabindex="0"
 			>
-				<p class="section-label">Server</p>
+				<p class="section-label">Provider</p>
 
 				<div class="row">
 					<div class="row-label">
-						<label for="endpoint">Endpoint</label>
+						<label for="endpoint">API URL</label>
 						<p class="field-note">
-							OpenAI-compatible base URL.
+							e.g. https://api.openai.com/v1 or http://localhost:11434/v1 for Ollama.
 						</p>
 					</div>
 					<div class="row-control">
