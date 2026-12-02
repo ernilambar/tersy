@@ -363,7 +363,9 @@
 					<div class="row-label">
 						<label for="api-key">API key</label>
 						<p class="field-note">
-							Leave blank to keep the stored key.
+							{settings.hasApiKey
+								? 'Leave blank to keep the stored key.'
+								: 'Optional for local providers like Ollama.'}
 						</p>
 					</div>
 					<div class="row-control">
