@@ -31,7 +31,7 @@ wails3 task package:dmg
 # Build the frontend only
 cd frontend && pnpm run build
 
-# Tests (none exist yet; this succeeds once tests are added)
+# Tests
 go test ./...
 
 # Static analysis (no linter is configured)
@@ -56,6 +56,7 @@ wails3 generate bindings -clean=true -time-type=Date
 - **Settings have one owner.** `frontend/src/lib/settings.js` is the only persistence entry point. `settings.go` owns the JSON file, the blank-API-key merge behavior, and `0700`/`0600` permissions. API keys stay in the Go process.
 - **OpenAI-compatible contract.** Requests go to `{endpoint}/chat/completions`; responses must expose `choices[].message.content`, `usage`, and `model`. Endpoint normalization (trailing slash, already-suffixed path) lives in `api.go`.
 - **Platform scope.** Keep builds and code paths to macOS 15+ on arm64. Do not add Windows, Linux, Intel, or universal targets.
+- **CI runs on Linux.** `.github/workflows/ci.yml` lints and tests on `ubuntu-latest` with `CGO_ENABLED=0 -tags purego`, which lets Wails compile without cgo; this is not a Linux target. Only `release.yml` uses a macOS runner, which costs 10× in this private repo. Keep it that way.
 - **Style.** Follow `.editorconfig`: tabs, LF endings, final newline. Use pnpm only; the lockfile is `frontend/pnpm-lock.yaml`, and `npm`/`yarn` are not supported.
 
 ## Quality gate

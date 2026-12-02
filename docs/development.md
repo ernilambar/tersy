@@ -40,6 +40,38 @@ Use pnpm, not npm or yarn; the lockfile is `frontend/pnpm-lock.yaml`.
 | `Tersy-macos-arm64.zip` | Zipped app bundle |
 | `SHA256SUMS` | SHA-256 digests |
 
+## CI
+
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. It
+builds the frontend, checks that the Wails bindings are committed, then runs
+`gofmt`, `go vet` for darwin/arm64, and `go test` on Linux. `-tags purego` with
+`CGO_ENABLED=0` lets Wails compile there without cgo. The signed macOS build
+runs only in the release workflow.
+
+## Releases
+
+Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
+The tag must match `info.version` in `build/config.yml`:
+
+```bash
+# Set info.version in build/config.yml, commit, push main, then tag.
+git push origin main
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The workflow runs `./scripts/bundle.sh` on a macOS arm64 runner and attaches
+`Tersy-macos-arm64.zip`, `Tersy.dmg`, and `SHA256SUMS` to the GitHub release.
+That zip is the asset the [homebrew-tap](https://github.com/ernilambar/homebrew-tap)
+cask expects. Add the cask once, then bump it after each release:
+
+```bash
+# First release only.
+bin/add-cask tersy ernilambar/tersy <version> "Proofread and rewrite text via an OpenAI-compatible API"
+# Later releases.
+bin/release-cask tersy <version>
+```
+
 ## Commands
 
 | Task | Command |

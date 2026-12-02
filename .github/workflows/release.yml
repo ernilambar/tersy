@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Check tag matches build config
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Check tag matches build/config.yml version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          . scripts/config.sh
+          version="$(read_info version)"
+          app_name="$(read_info productName)"
+          if [ -z "$version" ]; then
+            echo "build/config.yml has no info.version" >&2
+            exit 1
+          fi
+          if [ -z "$app_name" ]; then
+            echo "build/config.yml has no info.productName" >&2
+            exit 1
+          fi
+          if [ "v$version" != "$TAG" ]; then
+            echo "tag $TAG does not match build/config.yml version $version" >&2
+            exit 1
+          fi
+
+  build:
+    name: Build and publish (macOS arm64)
+    needs: verify
+    # macos-15 is an Apple silicon runner, so the ad-hoc signed bundle is arm64.
+    # scripts/bundle.sh re-checks the hardware and the produced binary, so a
+    # misconfigured runner fails instead of shipping an unusable Intel build.
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          # Tag refs cannot restore each other's caches and nothing on main
+          # warms them, so caching here would only add a save step.
+          cache: false
+
+      # Reads the pnpm version from frontend/package.json#packageManager.
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install Wails
+        run: |
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build
+        run: |
+          . scripts/config.sh
+          echo "APP_NAME=$(read_info productName)" >> "$GITHUB_ENV"
+          ./scripts/bundle.sh
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          archive="dist/$APP_NAME-macos-arm64.zip"
+          # The tap's cask pins this zip's sha256, so assets are never replaced:
+          # a bad release gets a new patch tag, not a re-upload.
+          gh release create "$TAG" \
+            --verify-tag \
+            --title "$TAG" \
+            --generate-notes \
+            "$archive" dist/SHA256SUMS dist/"$APP_NAME.dmg"
