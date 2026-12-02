@@ -2,7 +2,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { Events } from '@wailsio/runtime';
-	import { NotaService } from '../bindings/github.com/ernilambar/nota/index.js';
+	import { TersyService } from '../bindings/github.com/ernilambar/tersy/index.js';
 	import Settings from './Settings.svelte';
 	import { loadSettings } from './lib/settings.js';
 	import { buildGenerationMetaLines, copyToClipboard, debounce } from './lib/utils.js';
@@ -302,7 +302,7 @@
 		generating = true;
 		generationMeta = null;
 
-		NotaService.Generate({ input: raw, tone: selectedTone, mode: selectedMode })
+		TersyService.Generate({ input: raw, tone: selectedTone, mode: selectedMode })
 			.then((result) => {
 				if (result.ok && result.output) {
 					// The endpoint is untrusted: strip anything executable or

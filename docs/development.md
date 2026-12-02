@@ -35,9 +35,9 @@ Use pnpm, not npm or yarn; the lockfile is `frontend/pnpm-lock.yaml`.
 
 | Artifact | Contents |
 |----------|----------|
-| `Nota.app` | Ad-hoc signed arm64 app bundle |
-| `Nota.dmg` | Disk image |
-| `Nota-macos-arm64.zip` | Zipped app bundle |
+| `Tersy.app` | Ad-hoc signed arm64 app bundle |
+| `Tersy.dmg` | Disk image |
+| `Tersy-macos-arm64.zip` | Zipped app bundle |
 | `SHA256SUMS` | SHA-256 digests |
 
 ## Commands

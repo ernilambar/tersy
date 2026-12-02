@@ -3,7 +3,7 @@
 #
 #   ./scripts/bundle.sh
 #
-# Produces under dist/: Nota.app, Nota.dmg, Nota-macos-arm64.zip and
+# Produces under dist/: Tersy.app, Tersy.dmg, Tersy-macos-arm64.zip and
 # SHA256SUMS. Only darwin/arm64 is supported: no Intel build, no universal
 # binary.
 set -euo pipefail

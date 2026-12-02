@@ -66,7 +66,7 @@ tasks:
     generates:
       - darwin/icons.icns
     cmds:
-      - wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename /tmp/nota-icon.ico
+      - wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename /tmp/tersy-icon.ico
 
   dev:frontend:
     summary: Runs the frontend in development mode

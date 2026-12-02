@@ -1,16 +1,16 @@
-# Install Nota
+# Install Tersy
 
-Nota ships as a macOS disk image (`Nota.dmg`). It requires an Apple Silicon Mac running macOS 15 or newer; Intel Macs and other operating systems are not supported.
+Tersy ships as a macOS disk image (`Tersy.dmg`). It requires an Apple Silicon Mac running macOS 15 or newer; Intel Macs and other operating systems are not supported.
 
 ## Install
 
-1. Open `Nota.dmg`.
-2. Drag **Nota** into **Applications**.
-3. Launch Nota from Applications.
+1. Open `Tersy.dmg`.
+2. Drag **Tersy** into **Applications**.
+3. Launch Tersy from Applications.
 
-If you are building from source instead, see [development](development.md). `./scripts/bundle.sh` produces `dist/Nota.dmg` and `dist/Nota.app`.
+If you are building from source instead, see [development](development.md). `./scripts/bundle.sh` produces `dist/Tersy.dmg` and `dist/Tersy.app`.
 
-Release builds are ad-hoc signed, not notarized. If macOS blocks the first launch, right-click Nota in Finder, choose **Open**, and confirm.
+Release builds are ad-hoc signed, not tersyrized. If macOS blocks the first launch, right-click Tersy in Finder, choose **Open**, and confirm.
 
 ## Configure
 
@@ -37,7 +37,7 @@ Greeting and sign-off apply only to Email mode. A blank field means no greeting 
 Settings are stored at:
 
 ```text
-~/Library/Application Support/net.nilambar.nota/settings.json
+~/Library/Application Support/net.nilambar.tersy/settings.json
 ```
 
 The directory is created with `0700` permissions and the file with `0600`.

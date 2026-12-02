@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions are welcome. Nota targets Apple Silicon Macs running macOS 15 or newer only; do not add Windows, Linux, Intel, or universal build paths.
+Contributions are welcome. Tersy targets Apple Silicon Macs running macOS 15 or newer only; do not add Windows, Linux, Intel, or universal build paths.
 
 ## Workflow
 
