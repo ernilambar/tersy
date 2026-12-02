@@ -135,12 +135,15 @@ func buildMenu(app *application.App) *application.Menu {
 	appMenu.AddRole(application.Quit)
 
 	fileMenu := menu.AddSubmenu("File")
-	fileMenu.Add("Open…").
-		SetAccelerator("CmdOrCtrl+O").
-		OnClick(func(*application.Context) { promptOpenTextFile(app) })
 	fileMenu.Add("New").
 		SetAccelerator("CmdOrCtrl+N").
 		OnClick(func(*application.Context) { app.Event.Emit("app:new") })
+	fileMenu.Add("Open…").
+		SetAccelerator("CmdOrCtrl+O").
+		OnClick(func(*application.Context) { promptOpenTextFile(app) })
+	fileMenu.Add("Save Output…").
+		SetAccelerator("CmdOrCtrl+S").
+		OnClick(func(*application.Context) { app.Event.Emit(eventSaveOutput) })
 	fileMenu.AddSeparator()
 	fileMenu.AddRole(application.CloseWindow)
 

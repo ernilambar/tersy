@@ -59,10 +59,12 @@
 		const offSettings = Events.On('app:settings', openSettings);
 		const offNew = Events.On('app:new', resetTask);
 		const offOpen = Events.On('app:open-file', (event) => handleOpenFile(event.data));
+		const offSaveOutput = Events.On('app:save-output', handleSaveOutput);
 		return () => {
 			offSettings();
 			offNew();
 			offOpen();
+			offSaveOutput();
 		};
 	});
 
@@ -516,6 +518,23 @@
 			textareaEl?.focus();
 			if (textareaEl) textareaEl.scrollTop = 0;
 		});
+	}
+
+	// The backend owns the save panel and the file write; the frontend only
+	// supplies the output text as plain text, including edits in progress.
+	async function handleSaveOutput() {
+		const text = getOutputPlainText();
+		if (!text.trim()) {
+			setNotice('Nothing to save.', 'error');
+			return;
+		}
+		try {
+			const path = await VerdyService.SaveOutput(text);
+			if (path) setNotice('Output saved.');
+		} catch (err) {
+			const message = typeof err?.message === 'string' ? err.message.trim() : '';
+			setNotice(message || 'Could not save the file.', 'error');
+		}
 	}
 
 	async function handleSettingsSave() {

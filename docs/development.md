@@ -86,8 +86,9 @@ bin/release-cask verdy <version>
 ## Architecture
 
 - `main.go` creates the Wails application and window, and embeds `frontend/dist`.
-- `service.go` exposes the bound service: `GetSettings`, `SaveSettings`, `ListModels`, `TestConnection`, and `Generate`.
+- `service.go` exposes the bound service: `GetSettings`, `SaveSettings`, `ListModels`, `TestConnection`, `Generate`, and `SaveOutput`.
 - `open_file.go` shows the native open panel and loads UTF-8 text files for the input pane.
+- `save_output.go` shows the native save panel and writes the generated output as plain text.
 - `api.go` performs HTTP calls to `{endpoint}/chat/completions` and `{endpoint}/models`.
 - `prompts.go` builds the proofread/email prompts and tone instructions.
 - `settings.go` owns settings persistence and permissions.

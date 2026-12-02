@@ -49,6 +49,16 @@ export function ListModels(input) {
 }
 
 /**
+ * SaveOutput shows the native save panel and writes the output as plain text.
+ * It returns the saved path, or an empty string when the user cancels.
+ * @param {string} text
+ * @returns {$CancellablePromise<string>}
+ */
+export function SaveOutput(text) {
+    return $Call.ByID(2213696807, text);
+}
+
+/**
  * @param {$models.Settings} settings
  * @returns {$CancellablePromise<void>}
  */
