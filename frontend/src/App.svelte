@@ -62,7 +62,10 @@
 	let inputValue = $state('');
 	let selectedMode = $state('proofread');
 	let selectedTone = $state('match_original');
-	let outputHtml = $state('');
+	let outputContent = $state('');
+	/** @type {'html' | 'text'} */
+	let outputKind = $state('text');
+	let editingOutput = $state(false);
 	let generationMeta = $state(null);
 	/** @type {'' | 'empty' | 'short' | 'long'} */
 	let validationIssue = $state('');
@@ -83,6 +86,8 @@
 
 	/** @type {HTMLDivElement | undefined} */
 	let outputEl = $state();
+	/** @type {HTMLTextAreaElement | undefined} */
+	let outputTextareaEl = $state();
 
 	const isConfigured = $derived(Boolean(settings.endpoint.trim() && settings.model.trim()));
 
@@ -115,8 +120,7 @@
 					: ''
 	);
 	const metaLines = $derived(buildGenerationMetaLines(generationMeta, META_I18N));
-	const hasOutput = $derived(outputHtml.trim().length > 0);
-	const outputIsHtml = $derived(/<[a-z][^>]*>/i.test(outputHtml));
+	const hasOutput = $derived(outputContent.trim().length > 0);
 	const noticeVisible = $derived(noticeMessage.trim().length > 0);
 
 	// Rendered model output must stay inert: following a link would replace the
@@ -165,11 +169,97 @@
 		}
 	}
 
+	function getEditableHtmlEl() {
+		return outputEl?.querySelector('.output-html') ?? null;
+	}
+
 	function getOutputPlainText() {
-		if (!outputIsHtml) return outputHtml;
+		if (outputKind !== 'html') return outputContent;
+		if (editingOutput) return getEditableHtmlEl()?.innerText || '';
 		const tmp = document.createElement('div');
-		tmp.innerHTML = outputHtml || '';
+		tmp.innerHTML = outputContent || '';
 		return tmp.innerText || tmp.textContent || '';
+	}
+
+	function insertAtCaret(node) {
+		const selection = window.getSelection();
+		if (!selection || selection.rangeCount === 0) return;
+		const range = selection.getRangeAt(0);
+		range.deleteContents();
+		range.insertNode(node);
+		const after = document.createRange();
+		after.setStartAfter(node);
+		after.collapse(true);
+		selection.removeAllRanges();
+		selection.addRange(after);
+	}
+
+	function insertSanitizedHtml(html) {
+		const selection = window.getSelection();
+		if (!selection || selection.rangeCount === 0) return;
+		const template = document.createElement('template');
+		template.innerHTML = html;
+		const fragment = template.content;
+		const last = fragment.lastChild;
+		if (!last) return;
+		const range = selection.getRangeAt(0);
+		range.deleteContents();
+		range.insertNode(fragment);
+		const after = document.createRange();
+		after.setStartAfter(last);
+		after.collapse(true);
+		selection.removeAllRanges();
+		selection.addRange(after);
+	}
+
+	// The rendered output is the only editable surface for rich output, so the
+	// sanitizer has to run again on anything pasted or dropped into it.
+	function handleOutputPaste(event) {
+		if (!editingOutput || outputKind !== 'html') return;
+		const clipboard = event.clipboardData;
+		const html = clipboard?.getData('text/html');
+		if (!html) return;
+		event.preventDefault();
+		const safe = sanitizeHtml(html);
+		if (safe.trim()) {
+			insertSanitizedHtml(safe);
+		} else {
+			insertAtCaret(document.createTextNode(clipboard?.getData('text/plain') || ''));
+		}
+	}
+
+	function handleOutputDrop(event) {
+		if (editingOutput && outputKind === 'html') event.preventDefault();
+	}
+
+	function handleOutputKeydown(event) {
+		if (!editingOutput || event.key !== 'Escape') return;
+		event.preventDefault();
+		if (outputKind === 'html') {
+			const el = getEditableHtmlEl();
+			if (el) outputContent = sanitizeHtml(el.innerHTML);
+		}
+		editingOutput = false;
+	}
+
+	function toggleOutputEdit() {
+		if (!hasOutput) return;
+		if (editingOutput) {
+			if (outputKind === 'html') {
+				const el = getEditableHtmlEl();
+				if (el) outputContent = sanitizeHtml(el.innerHTML);
+			}
+			editingOutput = false;
+			return;
+		}
+		editingOutput = true;
+		requestAnimationFrame(() => {
+			if (outputKind === 'text') {
+				outputTextareaEl?.focus();
+			} else {
+				getEditableHtmlEl()?.focus();
+			}
+		});
 	}
 
 	function openSettings() {
@@ -207,6 +297,7 @@
 		}
 
 		validationIssue = '';
+		editingOutput = false;
 		generating = true;
 		generationMeta = null;
 
@@ -221,7 +312,8 @@
 						setNotice('The response contained no displayable text.', 'error');
 						return;
 					}
-					outputHtml = output;
+					outputContent = output;
+					outputKind = /<[a-z][^>]*>/i.test(output) ? 'html' : 'text';
 					generationMeta = result.meta ?? null;
 					setNotice('Generated successfully.');
 				} else {
@@ -239,11 +331,18 @@
 	}
 
 	function handleCopy() {
-		if (!hasOutput) {
+		const html =
+			outputKind === 'html'
+				? sanitizeHtml(
+						editingOutput ? getEditableHtmlEl()?.innerHTML : outputContent
+					)
+				: null;
+		const text = getOutputPlainText();
+		if (!text.trim()) {
 			setNotice('Nothing to copy.', 'error');
 			return;
 		}
-		copyToClipboard({ text: getOutputPlainText(), html: outputIsHtml ? outputHtml : null })
+		copyToClipboard({ text, html: html?.trim() ? html : null })
 			.then(() => {
 				if (copyTimeoutId) clearTimeout(copyTimeoutId);
 				copyShowingCopied = true;
@@ -367,34 +466,71 @@
 			<section class="pane pane--output" aria-labelledby="nf-output-title">
 				<div class="pane-header">
 					<span id="nf-output-title" class="section-label">Output</span>
-					<button
-						type="button"
-						class="btn btn-ghost copy"
-						disabled={!hasOutput}
-						onclick={handleCopy}
+					<div class="pane-actions">
+						{#if hasOutput}
+							<button
+								type="button"
+								class="btn btn-ghost edit-output"
+								aria-pressed={editingOutput}
+								onclick={toggleOutputEdit}
+							>
+								{editingOutput ? 'Done' : 'Edit'}
+							</button>
+						{/if}
+						<button
+							type="button"
+							class="btn btn-ghost copy"
+							disabled={!hasOutput && !editingOutput}
+							onclick={handleCopy}
+						>
+							{#if copyShowingCopied}
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+								Copied
+							{:else}
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+								Copy
+							{/if}
+						</button>
+					</div>
+				</div>
+				{#if editingOutput && outputKind === 'text'}
+					<textarea
+						bind:this={outputTextareaEl}
+						class="editor"
+						bind:value={outputContent}
+						aria-label="Edit output"
+						onkeydown={handleOutputKeydown}
+					></textarea>
+				{:else}
+					<div
+						id="nf-output"
+						bind:this={outputEl}
+						class="output selectable"
+						class:output--busy={generating}
+						aria-live={editingOutput ? 'off' : 'polite'}
 					>
-						{#if copyShowingCopied}
-							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-							Copied
+						{#if hasOutput}
+							{#if outputKind === 'html'}
+								<div
+									class="output-html"
+									contenteditable={editingOutput ? 'true' : 'false'}
+									role={editingOutput ? 'textbox' : null}
+									aria-multiline={editingOutput ? 'true' : null}
+									aria-label={editingOutput ? 'Edit output' : null}
+									onpaste={handleOutputPaste}
+									ondrop={handleOutputDrop}
+									onkeydown={handleOutputKeydown}
+								>{@html outputContent}</div>
+							{:else}
+								<div class="output-text">{outputContent}</div>
+							{/if}
 						{:else}
-							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
-							Copy
+							<span class="output-placeholder" aria-hidden="true">
+								{generating ? 'Working on it…' : 'Result appears here.'}
+							</span>
 						{/if}
-					</button>
-				</div>
-				<div id="nf-output" bind:this={outputEl} class="output selectable" class:output--busy={generating} aria-live="polite">
-					{#if hasOutput}
-						{#if outputIsHtml}
-							<div class="output-html">{@html outputHtml}</div>
-						{:else}
-							<div class="output-text">{outputHtml}</div>
-						{/if}
-					{:else}
-						<span class="output-placeholder" aria-hidden="true">
-							{generating ? 'Working on it…' : 'Result appears here.'}
-						</span>
-					{/if}
-				</div>
+					</div>
+				{/if}
 			</section>
 		</main>
 
@@ -557,6 +693,12 @@
 		padding: 0 1.25rem;
 	}
 
+	.pane-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
 	.editor,
 	.output {
 		flex: 1;
@@ -608,6 +750,17 @@
 		white-space: normal;
 	}
 
+	.output-html[contenteditable='true'] {
+		cursor: text;
+		outline: none;
+	}
+
+	.output-html[contenteditable='true']:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
+		border-radius: var(--radius-sm);
+	}
+
 	.output-html :global(p) {
 		margin: 0 0 0.85em;
 	}
@@ -620,7 +773,8 @@
 		color: var(--color-text-faint);
 	}
 
-	.copy {
+	.copy,
+	.edit-output {
 		height: 26px;
 		padding: 0 0.6rem;
 		font-size: 12px;
