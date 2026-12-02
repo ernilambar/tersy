@@ -7,7 +7,7 @@
  */
 export function debounce( func, delay ) {
 	let inDebounce;
-	return function ( ...args ) {
+	const debounced = function ( ...args ) {
 		const context = this;
 		const event = args[ 0 ];
 
@@ -18,6 +18,11 @@ export function debounce( func, delay ) {
 		clearTimeout( inDebounce );
 		inDebounce = setTimeout( () => func.apply( context, args ), delay );
 	};
+	debounced.cancel = () => {
+		clearTimeout( inDebounce );
+		inDebounce = undefined;
+	};
+	return debounced;
 }
 
 /**

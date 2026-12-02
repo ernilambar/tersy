@@ -135,6 +135,10 @@ func buildMenu(app *application.App) *application.Menu {
 	appMenu.AddRole(application.Quit)
 
 	fileMenu := menu.AddSubmenu("File")
+	fileMenu.Add("New").
+		SetAccelerator("CmdOrCtrl+N").
+		OnClick(func(*application.Context) { app.Event.Emit("app:new") })
+	fileMenu.AddSeparator()
 	fileMenu.AddRole(application.CloseWindow)
 
 	editMenu := menu.AddSubmenu("Edit")

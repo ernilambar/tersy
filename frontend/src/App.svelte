@@ -52,10 +52,12 @@
 		const offSettings = Events.On('app:settings', openSettings);
 		const offGenerate = Events.On('app:generate', generate);
 		const offCopy = Events.On('app:copy-output', handleCopy);
+		const offNew = Events.On('app:new', resetTask);
 		return () => {
 			offSettings();
 			offGenerate();
 			offCopy();
+			offNew();
 		};
 	});
 
@@ -121,6 +123,7 @@
 	);
 	const metaLines = $derived(buildGenerationMetaLines(generationMeta, META_I18N));
 	const hasOutput = $derived(outputContent.trim().length > 0);
+	const resetDisabled = $derived(!inputValue.trim() && !hasOutput && generationMeta === null);
 	const noticeVisible = $derived(noticeMessage.trim().length > 0);
 
 	// Rendered model output must stay inert: following a link would replace the
@@ -359,6 +362,32 @@
 			});
 	}
 
+	// Clears the current task but keeps mode/tone, which are sticky
+	// preferences. Guarded because a queued or in-flight generation would
+	// otherwise repopulate the panes after the reset.
+	function resetTask() {
+		if (generating) return;
+		debouncedGenerate.cancel();
+		if (inputErrorTimeoutId) {
+			clearTimeout(inputErrorTimeoutId);
+			inputErrorTimeoutId = null;
+		}
+		if (copyTimeoutId) {
+			clearTimeout(copyTimeoutId);
+			copyTimeoutId = null;
+		}
+		inputValue = '';
+		outputContent = '';
+		outputKind = 'text';
+		editingOutput = false;
+		generationMeta = null;
+		validationIssue = '';
+		charCountError = false;
+		copyShowingCopied = false;
+		setNotice();
+		if (page === 'editor') textareaEl?.focus();
+	}
+
 	async function handleSettingsSave() {
 		settings = await loadSettings();
 		closeSettings();
@@ -415,6 +444,22 @@
 			</label>
 
 			<div class="toolbar-spacer"></div>
+
+			<button
+				type="button"
+				class="btn btn-ghost icon-btn"
+				aria-label="New task"
+				title="New task (⌘N)"
+				disabled={resetDisabled || generating}
+				onclick={resetTask}
+			>
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+					<path d="M14 2v6h6" />
+					<path d="M12 18v-6" />
+					<path d="M9 15h6" />
+				</svg>
+			</button>
 
 			<button
 				type="button"
