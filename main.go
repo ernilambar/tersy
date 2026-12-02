@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"log"
+	"sync"
 	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -46,13 +47,21 @@ func main() {
 		windowOptions.X = state.X
 		windowOptions.Y = state.Y
 	}
-	switch {
-	case state.Fullscreen:
-		windowOptions.StartState = application.WindowStateFullscreen
-	case state.Maximised:
-		windowOptions.StartState = application.WindowStateMaximised
-	}
 	window := app.Window.NewWithOptions(windowOptions)
+	// StartState zooms before the window is on screen and the initial
+	// position then undoes it, so restore the mode once the window is shown.
+	if state.Fullscreen || state.Maximised {
+		var restoreMode sync.Once
+		window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) {
+			restoreMode.Do(func() {
+				if state.Fullscreen {
+					window.Fullscreen()
+				} else {
+					window.Maximise()
+				}
+			})
+		})
+	}
 	if state.HasPosition {
 		app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 			ensureWindowOnScreen(app, window)
