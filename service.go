@@ -31,9 +31,9 @@ type TestResult struct {
 	Message string `json:"message"`
 }
 
-type NotaService struct{}
+type TersyService struct{}
 
-func (s *NotaService) GetSettings() SettingsView {
+func (s *TersyService) GetSettings() SettingsView {
 	settings := readSettings()
 	return SettingsView{
 		Endpoint:           settings.Endpoint,
@@ -46,7 +46,7 @@ func (s *NotaService) GetSettings() SettingsView {
 	}
 }
 
-func (s *NotaService) SaveSettings(settings Settings) error {
+func (s *TersyService) SaveSettings(settings Settings) error {
 	existing := readSettings()
 	apiKey := strings.TrimSpace(settings.APIKey)
 	if apiKey == "" {
@@ -71,7 +71,7 @@ func (s *NotaService) SaveSettings(settings Settings) error {
 	return writeSettings(next)
 }
 
-func (s *NotaService) ListModels(input ConnectionInput) ([]string, error) {
+func (s *TersyService) ListModels(input ConnectionInput) ([]string, error) {
 	endpoint, apiKey, err := resolveConnection(input)
 	if err != nil {
 		return nil, err
@@ -95,7 +95,7 @@ func fetchModelIDs(endpoint, apiKey string) ([]string, error) {
 	return ids, nil
 }
 
-func (s *NotaService) TestConnection(input ConnectionInput) (TestResult, error) {
+func (s *TersyService) TestConnection(input ConnectionInput) (TestResult, error) {
 	endpoint, apiKey, err := resolveConnection(input)
 	if err != nil {
 		return TestResult{}, err
@@ -133,7 +133,7 @@ func (s *NotaService) TestConnection(input ConnectionInput) (TestResult, error) 
 	}, nil
 }
 
-func (s *NotaService) Generate(request GenerateRequest) (GenerateResult, error) {
+func (s *TersyService) Generate(request GenerateRequest) (GenerateResult, error) {
 	settings := readSettings()
 	if strings.TrimSpace(settings.Endpoint) == "" ||
 		strings.TrimSpace(settings.Model) == "" {

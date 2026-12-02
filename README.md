@@ -1,4 +1,4 @@
-# Nota
+# Tersy
 
 Proofread and rewrite text through any OpenAI-compatible API. Svelte 5 + Vite frontend, Go (Wails 3) backend, packaged as a native macOS `.app`/`.dmg`. Apple Silicon and macOS 15+ only.
 

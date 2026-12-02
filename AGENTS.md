@@ -2,7 +2,7 @@
 
 ## Overview
 
-Nota is a macOS desktop app for proofreading and rewriting text through any OpenAI-compatible API. The UI is Svelte 5 + Vite running inside a Wails 3 WebView; the backend is Go, and the product ships as a native `.app`/`.dmg`. Apple Silicon and macOS 15+ only.
+Tersy is a macOS desktop app for proofreading and rewriting text through any OpenAI-compatible API. The UI is Svelte 5 + Vite running inside a Wails 3 WebView; the backend is Go, and the product ships as a native `.app`/`.dmg`. Apple Silicon and macOS 15+ only.
 
 ## Setup
 
@@ -14,7 +14,7 @@ cd frontend && pnpm install && cd ..
 wails3 generate bindings
 ```
 
-Runtime configuration is entered in the app's Settings screen and stored at `~/Library/Application Support/net.nilambar.nota/settings.json`. There are no environment variables or `.env` files.
+Runtime configuration is entered in the app's Settings screen and stored at `~/Library/Application Support/net.nilambar.tersy/settings.json`. There are no environment variables or `.env` files.
 
 ## Commands
 
@@ -72,4 +72,4 @@ cd frontend && pnpm run build
 wails3 task package
 ```
 
-`wails3 task package` is the end-to-end check: it runs `go mod tidy`, regenerates bindings, builds the frontend and Go binary, and ad-hoc signs `bin/nota.app` as an Apple Silicon app. `./scripts/bundle.sh` runs this gate and then writes the release artifacts to `dist/`. A change is not complete until this passes.
+`wails3 task package` is the end-to-end check: it runs `go mod tidy`, regenerates bindings, builds the frontend and Go binary, and ad-hoc signs `bin/tersy.app` as an Apple Silicon app. `./scripts/bundle.sh` runs this gate and then writes the release artifacts to `dist/`. A change is not complete until this passes.

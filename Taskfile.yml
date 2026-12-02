@@ -1,7 +1,7 @@
 version: '3'
 
 vars:
-  APP_NAME: "nota"
+  APP_NAME: "tersy"
   BIN_DIR: "bin"
   PACKAGE_MANAGER: 'pnpm'
   VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
@@ -17,12 +17,12 @@ tasks:
       - task: darwin:build
 
   package:
-    summary: Packages a production build as Nota.app
+    summary: Packages a production build as Tersy.app
     cmds:
       - task: darwin:package
 
   package:dmg:
-    summary: Packages a production build as Nota.app and Nota.dmg
+    summary: Packages a production build as Tersy.app and Tersy.dmg
     cmds:
       - task: darwin:package:dmg
 

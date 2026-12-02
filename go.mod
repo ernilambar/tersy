@@ -1,4 +1,4 @@
-module github.com/ernilambar/nota
+module github.com/ernilambar/tersy
 
 go 1.26.0
 

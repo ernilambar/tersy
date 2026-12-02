@@ -1,5 +1,5 @@
 {
-	"name": "nota",
+	"name": "tersy",
 	"version": "0.1.0",
 	"description": "Proofread and rewrite text via an OpenAI-compatible API",
 	"keywords": [
@@ -15,7 +15,7 @@
 	"author": "Nilambar Sharma <nilambar@outlook.com>",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/ernilambar/nota.git"
+		"url": "git+https://github.com/ernilambar/tersy.git"
 	},
 	"type": "module",
 	"private": true,
