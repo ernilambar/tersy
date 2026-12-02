@@ -36,10 +36,13 @@ type NotaService struct{}
 func (s *NotaService) GetSettings() SettingsView {
 	settings := readSettings()
 	return SettingsView{
-		Endpoint:  settings.Endpoint,
-		Model:     settings.Model,
-		Theme:     normalizeTheme(settings.Theme),
-		HasAPIKey: strings.TrimSpace(settings.APIKey) != "",
+		Endpoint:           settings.Endpoint,
+		Model:              settings.Model,
+		Theme:              normalizeTheme(settings.Theme),
+		CustomInstructions: settings.CustomInstructions,
+		EmailGreeting:      settings.EmailGreeting,
+		EmailSignOff:       settings.EmailSignOff,
+		HasAPIKey:          strings.TrimSpace(settings.APIKey) != "",
 	}
 }
 
@@ -53,12 +56,19 @@ func (s *NotaService) SaveSettings(settings Settings) error {
 	if theme == "" {
 		theme = existing.Theme
 	}
-	return writeSettings(Settings{
-		Endpoint: strings.TrimSpace(settings.Endpoint),
-		APIKey:   apiKey,
-		Model:    strings.TrimSpace(settings.Model),
-		Theme:    normalizeTheme(theme),
-	})
+	next := Settings{
+		Endpoint:           strings.TrimSpace(settings.Endpoint),
+		APIKey:             apiKey,
+		Model:              strings.TrimSpace(settings.Model),
+		Theme:              normalizeTheme(theme),
+		CustomInstructions: settings.CustomInstructions,
+		EmailGreeting:      settings.EmailGreeting,
+		EmailSignOff:       settings.EmailSignOff,
+	}
+	if err := normalizeWritingFields(&next); err != nil {
+		return err
+	}
+	return writeSettings(next)
 }
 
 func (s *NotaService) ListModels(input ConnectionInput) ([]string, error) {
@@ -130,7 +140,7 @@ func (s *NotaService) Generate(request GenerateRequest) (GenerateResult, error) 
 		return GenerateResult{}, errors.New("API connection is not configured.")
 	}
 
-	system, userPrefix := buildPrompt(request.Mode, request.Tone)
+	system, userPrefix := buildPrompt(request.Mode, request.Tone, settings)
 	userContent := userPrefix + "\n\n" + request.Input
 
 	ok, body, err := doJSON(http.MethodPost, chatCompletionsURL(settings.Endpoint), strings.TrimSpace(settings.APIKey), map[string]any{

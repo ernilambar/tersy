@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -18,19 +19,31 @@ const (
 	themeDark   = "dark"
 )
 
+const (
+	defaultEmailGreeting  = "Hi,"
+	defaultEmailSignOff   = "Regards,"
+	maxCustomInstructions = 2000
+)
+
 type Settings struct {
-	Endpoint string `json:"endpoint"`
-	APIKey   string `json:"apiKey"`
-	Model    string `json:"model"`
-	Theme    string `json:"theme"`
+	Endpoint           string `json:"endpoint"`
+	APIKey             string `json:"apiKey"`
+	Model              string `json:"model"`
+	Theme              string `json:"theme"`
+	CustomInstructions string `json:"customInstructions"`
+	EmailGreeting      string `json:"emailGreeting"`
+	EmailSignOff       string `json:"emailSignOff"`
 }
 
 type SettingsView struct {
-	Endpoint  string `json:"endpoint"`
-	APIKey    string `json:"apiKey"`
-	Model     string `json:"model"`
-	Theme     string `json:"theme"`
-	HasAPIKey bool   `json:"hasApiKey"`
+	Endpoint           string `json:"endpoint"`
+	APIKey             string `json:"apiKey"`
+	Model              string `json:"model"`
+	Theme              string `json:"theme"`
+	CustomInstructions string `json:"customInstructions"`
+	EmailGreeting      string `json:"emailGreeting"`
+	EmailSignOff       string `json:"emailSignOff"`
+	HasAPIKey          bool   `json:"hasApiKey"`
 }
 
 // normalizeTheme maps stored values onto the three supported preferences.
@@ -47,7 +60,34 @@ func normalizeTheme(theme string) string {
 }
 
 func defaultSettings() Settings {
-	return Settings{Theme: themeSystem}
+	return Settings{
+		Theme:         themeSystem,
+		EmailGreeting: defaultEmailGreeting,
+		EmailSignOff:  defaultEmailSignOff,
+	}
+}
+
+// normalizeWritingText trims the value, normalizes CRLF line endings, and
+// removes trailing whitespace from every line.
+func normalizeWritingText(value string) string {
+	value = strings.ReplaceAll(value, "\r\n", "\n")
+	lines := strings.Split(value, "\n")
+	for i := range lines {
+		lines[i] = strings.TrimRight(lines[i], " \t")
+	}
+	return strings.TrimSpace(strings.Join(lines, "\n"))
+}
+
+// normalizeWritingFields normalizes the writing settings in place and rejects
+// custom instructions beyond the supported length.
+func normalizeWritingFields(settings *Settings) error {
+	settings.CustomInstructions = normalizeWritingText(settings.CustomInstructions)
+	settings.EmailGreeting = normalizeWritingText(settings.EmailGreeting)
+	settings.EmailSignOff = normalizeWritingText(settings.EmailSignOff)
+	if utf8.RuneCountInString(settings.CustomInstructions) > maxCustomInstructions {
+		return errors.New("Custom instructions must be 2,000 characters or fewer.")
+	}
+	return nil
 }
 
 func configDir() (string, error) {
@@ -75,7 +115,7 @@ func readSettings() Settings {
 	if err != nil {
 		return defaultSettings()
 	}
-	var settings Settings
+	settings := defaultSettings()
 	if err := json.Unmarshal(raw, &settings); err != nil {
 		return defaultSettings()
 	}

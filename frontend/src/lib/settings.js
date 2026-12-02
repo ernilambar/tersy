@@ -5,6 +5,9 @@ const defaults = {
 	apiKey: '',
 	model: '',
 	theme: 'system',
+	customInstructions: '',
+	emailGreeting: 'Hi,',
+	emailSignOff: 'Regards,',
 	hasApiKey: false,
 };
 

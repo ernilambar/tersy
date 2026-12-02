@@ -24,6 +24,16 @@ On first launch, open **Settings** and fill in:
 
 **Test connection** checks the endpoint and model, sending the API key when one is set. **Save** persists the form.
 
+### Writing
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| Custom instructions | empty | Up to 2,000 characters, applied in every mode: language, spelling, slang policy, house style. They override style and wording, but never the output format. |
+| Email greeting | `Hi,` | Exact first line of every generated email. Leave blank to let the model choose one. |
+| Email sign-off | `Regards,` | Exact closing lines of every generated email, verbatim. Put your name on the next line if you want one. Leave blank to let the model choose. |
+
+Greeting and sign-off apply only to Email mode. A blank field means no greeting or sign-off rule is sent.
+
 Settings are stored at:
 
 ```text

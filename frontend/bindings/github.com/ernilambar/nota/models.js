@@ -177,6 +177,27 @@ export class Settings {
              */
             this["theme"] = "";
         }
+        if (!("customInstructions" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["customInstructions"] = "";
+        }
+        if (!("emailGreeting" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["emailGreeting"] = "";
+        }
+        if (!("emailSignOff" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["emailSignOff"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -225,6 +246,27 @@ export class SettingsView {
              * @type {string}
              */
             this["theme"] = "";
+        }
+        if (!("customInstructions" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["customInstructions"] = "";
+        }
+        if (!("emailGreeting" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["emailGreeting"] = "";
+        }
+        if (!("emailSignOff" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["emailSignOff"] = "";
         }
         if (!("hasApiKey" in $$source)) {
             /**

@@ -13,6 +13,12 @@
 	let model = $state(settings.model);
 	// svelte-ignore state_referenced_locally
 	let theme = $state(settings.theme === 'light' || settings.theme === 'dark' ? settings.theme : 'system');
+	// svelte-ignore state_referenced_locally
+	let customInstructions = $state(settings.customInstructions ?? '');
+	// svelte-ignore state_referenced_locally
+	let emailGreeting = $state(settings.emailGreeting ?? 'Hi,');
+	// svelte-ignore state_referenced_locally
+	let emailSignOff = $state(settings.emailSignOff ?? 'Regards,');
 	let showApiKey = $state(false);
 	let error = $state('');
 
@@ -203,8 +209,16 @@
 			apiKey: apiKey.trim(),
 			model: model.trim(),
 			theme,
+			customInstructions,
+			emailGreeting,
+			emailSignOff,
 		};
-		await saveSettings(updated);
+		try {
+			await saveSettings(updated);
+		} catch (err) {
+			error = err?.message || String(err);
+			return;
+		}
 		onSave(updated);
 	}
 </script>
@@ -333,6 +347,54 @@
 
 		</div>
 
+		<h2 class="group-title">Writing</h2>
+		<div class="group">
+			<div class="field">
+				<label for="custom-instructions">Custom instructions</label>
+				<textarea
+					id="custom-instructions"
+					class="input textarea"
+					rows="3"
+					maxlength="2000"
+					bind:value={customInstructions}
+					placeholder="Language, spelling, slang policy, or house style."
+				></textarea>
+				<p class="field-note">
+					Applied in every mode. They override style and wording, but never the output
+					format. {customInstructions.length.toLocaleString()}/2,000 characters.
+				</p>
+			</div>
+
+			<div class="field">
+				<label for="email-greeting">Email greeting</label>
+				<input
+					id="email-greeting"
+					class="input"
+					type="text"
+					bind:value={emailGreeting}
+					placeholder="Hi,"
+				/>
+				<p class="field-note">
+					Exact first line of every email. Leave blank to let the model choose one.
+				</p>
+			</div>
+
+			<div class="field">
+				<label for="email-sign-off">Email sign-off</label>
+				<textarea
+					id="email-sign-off"
+					class="input textarea"
+					rows="3"
+					bind:value={emailSignOff}
+					placeholder={'Regards,\nSam'}
+				></textarea>
+				<p class="field-note">
+					Exact closing lines of every email; put your name here if you want one. Leave
+					blank to let the model choose.
+				</p>
+			</div>
+		</div>
+
 		<h2 class="group-title">Appearance</h2>
 		<div class="group">
 			<div class="field">
@@ -445,6 +507,14 @@
 
 	.combobox {
 		position: relative;
+	}
+
+	.textarea {
+		height: auto;
+		min-height: 66px;
+		padding: 0.5rem 0.625rem;
+		line-height: 1.45;
+		resize: vertical;
 	}
 
 	.password-wrap {
