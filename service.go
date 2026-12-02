@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -31,6 +32,11 @@ type TestResult struct {
 	Message string `json:"message"`
 }
 
+// VerdyService exposes the app's backend to the frontend. Every bound method
+// takes a context as its first parameter: Wails injects the context of the
+// frontend call and hides that parameter from the generated bindings, so
+// cancelling the returned promise interrupts the request instead of leaving it
+// running.
 type VerdyService struct{}
 
 func (s *VerdyService) GetSettings() SettingsView {
@@ -71,18 +77,21 @@ func (s *VerdyService) SaveSettings(settings Settings) error {
 	return writeSettings(next)
 }
 
-func (s *VerdyService) ListModels(input ConnectionInput) ([]string, error) {
+func (s *VerdyService) ListModels(ctx context.Context, input ConnectionInput) ([]string, error) {
 	endpoint, apiKey, err := resolveConnection(input)
 	if err != nil {
 		return nil, err
 	}
-	return fetchModelIDs(endpoint, apiKey)
+	return fetchModelIDs(ctx, endpoint, apiKey)
 }
 
-func fetchModelIDs(endpoint, apiKey string) ([]string, error) {
-	ok, body, err := doJSON(http.MethodGet, modelsURL(endpoint), apiKey, nil)
+func fetchModelIDs(ctx context.Context, endpoint, apiKey string) ([]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	defer cancel()
+
+	ok, body, err := doJSON(ctx, http.MethodGet, modelsURL(endpoint), apiKey, nil)
 	if err != nil {
-		return nil, networkError(err)
+		return nil, requestError(ctx, err, probeTimeout)
 	}
 	if !ok {
 		return nil, errors.New(apiErrorMessage(body, "The provider rejected the model list request."))
@@ -95,7 +104,7 @@ func fetchModelIDs(endpoint, apiKey string) ([]string, error) {
 	return ids, nil
 }
 
-func (s *VerdyService) TestConnection(input ConnectionInput) (TestResult, error) {
+func (s *VerdyService) TestConnection(ctx context.Context, input ConnectionInput) (TestResult, error) {
 	endpoint, apiKey, err := resolveConnection(input)
 	if err != nil {
 		return TestResult{}, err
@@ -103,7 +112,7 @@ func (s *VerdyService) TestConnection(input ConnectionInput) (TestResult, error)
 
 	model := strings.TrimSpace(input.Model)
 	if model == "" {
-		if _, err := fetchModelIDs(endpoint, apiKey); err != nil {
+		if _, err := fetchModelIDs(ctx, endpoint, apiKey); err != nil {
 			return TestResult{OK: false, Message: err.Error()}, nil
 		}
 		return TestResult{
@@ -112,13 +121,16 @@ func (s *VerdyService) TestConnection(input ConnectionInput) (TestResult, error)
 		}, nil
 	}
 
-	ok, body, err := doJSON(http.MethodPost, chatCompletionsURL(endpoint), apiKey, map[string]any{
+	probeCtx, cancel := context.WithTimeout(ctx, probeTimeout)
+	defer cancel()
+
+	ok, body, err := doJSON(probeCtx, http.MethodPost, chatCompletionsURL(endpoint), apiKey, map[string]any{
 		"model":      model,
 		"messages":   []map[string]any{{"role": "user", "content": "ping"}},
 		"max_tokens": 1,
 	})
 	if err != nil {
-		return TestResult{}, networkError(err)
+		return TestResult{}, requestError(probeCtx, err, probeTimeout)
 	}
 
 	if ok {
@@ -133,7 +145,7 @@ func (s *VerdyService) TestConnection(input ConnectionInput) (TestResult, error)
 	}, nil
 }
 
-func (s *VerdyService) Generate(request GenerateRequest) (GenerateResult, error) {
+func (s *VerdyService) Generate(ctx context.Context, request GenerateRequest) (GenerateResult, error) {
 	settings := readSettings()
 	if strings.TrimSpace(settings.Endpoint) == "" ||
 		strings.TrimSpace(settings.Model) == "" {
@@ -143,7 +155,10 @@ func (s *VerdyService) Generate(request GenerateRequest) (GenerateResult, error)
 	system, userPrefix := buildPrompt(request.Mode, request.Tone, settings)
 	userContent := userPrefix + "\n\n" + request.Input
 
-	ok, body, err := doJSON(http.MethodPost, chatCompletionsURL(settings.Endpoint), strings.TrimSpace(settings.APIKey), map[string]any{
+	ctx, cancel := context.WithTimeout(ctx, generateTimeout)
+	defer cancel()
+
+	ok, body, err := doJSON(ctx, http.MethodPost, chatCompletionsURL(settings.Endpoint), strings.TrimSpace(settings.APIKey), map[string]any{
 		"model": strings.TrimSpace(settings.Model),
 		"messages": []map[string]any{
 			{"role": "system", "content": system},
@@ -152,7 +167,7 @@ func (s *VerdyService) Generate(request GenerateRequest) (GenerateResult, error)
 		"temperature": 0.2,
 	})
 	if err != nil {
-		return GenerateResult{}, networkError(err)
+		return GenerateResult{}, requestError(ctx, err, generateTimeout)
 	}
 
 	if ok {

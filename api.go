@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -16,6 +17,35 @@ import (
 	"sync"
 	"time"
 )
+
+const (
+	// generateTimeout is the total budget for one chat completion. Streaming is
+	// not used, so it covers connect, headers, and the whole response body.
+	generateTimeout = 180 * time.Second
+	// probeTimeout bounds the short calls that only verify connectivity.
+	probeTimeout = 15 * time.Second
+	// responseHeaderTimeout fails fast when a provider accepts the connection
+	// but never starts responding. This is the most common way a request hangs.
+	responseHeaderTimeout = 45 * time.Second
+	tlsHandshakeTimeout   = 10 * time.Second
+	// maxResponseBytes caps how much of a response body is read, so a broken or
+	// hostile endpoint cannot exhaust memory.
+	maxResponseBytes = 8 << 20
+)
+
+var errResponseTooLarge = errors.New("The provider response was too large.")
+
+var httpClient = newHTTPClient()
+
+// newHTTPClient clones the default transport so HTTP/2, proxying, and idle
+// connection defaults are preserved, then adds the deadlines the default client
+// does not have: without them a stalled connection blocks the call forever.
+func newHTTPClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.ResponseHeaderTimeout = responseHeaderTimeout
+	transport.TLSHandshakeTimeout = tlsHandshakeTimeout
+	return &http.Client{Transport: transport}
+}
 
 func chatCompletionsURL(endpoint string) string {
 	trimmed := strings.TrimRight(strings.TrimSpace(endpoint), "/")
@@ -206,7 +236,7 @@ func setRequestHeaders(request *http.Request, apiKey string, payload any) {
 	}
 }
 
-func doJSON(method, target, apiKey string, payload any) (bool, any, error) {
+func doJSON(ctx context.Context, method, target, apiKey string, payload any) (bool, any, error) {
 	var body io.Reader
 	if payload != nil {
 		encoded, err := json.Marshal(payload)
@@ -216,25 +246,62 @@ func doJSON(method, target, apiKey string, payload any) (bool, any, error) {
 		body = bytes.NewReader(encoded)
 	}
 
-	request, err := http.NewRequest(method, target, body)
+	request, err := http.NewRequestWithContext(ctx, method, target, body)
 	if err != nil {
 		return false, nil, err
 	}
 	setRequestHeaders(request, apiKey, payload)
 
-	response, err := http.DefaultClient.Do(request)
+	response, err := httpClient.Do(request)
 	if err != nil {
 		return false, nil, err
 	}
 	defer response.Body.Close()
 
-	raw, readErr := io.ReadAll(response.Body)
+	// Read one byte past the cap so an oversized body is detected instead of
+	// silently truncated.
+	raw, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
+	if err != nil {
+		return false, nil, err
+	}
+	if len(raw) > maxResponseBytes {
+		return false, nil, errResponseTooLarge
+	}
+
 	var decoded any
-	if readErr == nil && len(raw) > 0 {
+	if len(raw) > 0 {
 		_ = json.Unmarshal(raw, &decoded)
 	}
 
 	return response.StatusCode >= 200 && response.StatusCode < 300, decoded, nil
+}
+
+// requestError turns a transport failure into a message the UI can show. A
+// cancelled call and an expired deadline need different handling from a real
+// network error, and the two are indistinguishable from err alone. budget is
+// the deadline the caller applied and is used only to phrase the message.
+func requestError(ctx context.Context, err error, budget time.Duration) error {
+	if errors.Is(err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
+		return errors.New("Request cancelled.")
+	}
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return fmt.Errorf("Request timed out after %s. The provider did not respond in time.", humanDuration(budget))
+	}
+	if errors.Is(err, errResponseTooLarge) {
+		return err
+	}
+	return networkError(err)
+}
+
+func humanDuration(d time.Duration) string {
+	if d >= time.Minute && d%time.Minute == 0 {
+		minutes := int(d / time.Minute)
+		if minutes == 1 {
+			return "1 minute"
+		}
+		return fmt.Sprintf("%d minutes", minutes)
+	}
+	return d.String()
 }
 
 func networkError(err error) error {

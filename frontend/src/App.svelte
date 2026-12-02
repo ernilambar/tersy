@@ -38,6 +38,10 @@
 		metaFromCache: 'From cache',
 	};
 
+	// Mirrors the backend budget in api.go: the HTTP request gives up after 3
+	// minutes, so this watchdog only fires when the binding call never settles.
+	const GENERATE_WATCHDOG_MS = 195000;
+
 	let settings = $state({ endpoint: '', apiKey: '', model: '', theme: 'system', hasApiKey: false });
 	/** @type {'editor' | 'settings'} */
 	let page = $state('editor');
@@ -86,6 +90,14 @@
 	let inputErrorTimeoutId = null;
 	/** @type {ReturnType<typeof setTimeout> | null} */
 	let copyTimeoutId = null;
+	/** @type {ReturnType<typeof setTimeout> | null} */
+	let generateWatchdogId = null;
+	// In-flight Generate call, kept so the UI can cancel it.
+	/** @type {{ cancel?: (cause?: any) => any } | null} */
+	let inFlight = null;
+	// Bumped whenever a request is cancelled or superseded, so a late response is
+	// discarded instead of repainting the panes.
+	let generateToken = 0;
 
 	/** @type {HTMLDivElement | undefined} */
 	let outputEl = $state();
@@ -275,6 +287,7 @@
 	}
 
 	function generate() {
+		if (generating) return;
 		if (!isConfigured) {
 			openSettings();
 			return;
@@ -305,8 +318,25 @@
 		generating = true;
 		generationMeta = null;
 
-		VerdyService.Generate({ input: raw, tone: selectedTone, mode: selectedMode })
+		const token = ++generateToken;
+		const request = VerdyService.Generate({
+			input: raw,
+			tone: selectedTone,
+			mode: selectedMode,
+		});
+		inFlight = request;
+
+		// Last-resort release. Go owns the request deadline, but a binding call
+		// that never settles must not leave the app stuck in the busy state.
+		if (generateWatchdogId) clearTimeout(generateWatchdogId);
+		generateWatchdogId = setTimeout(() => {
+			if (token !== generateToken) return;
+			cancelGenerate('The request did not finish in time. Try again.', 'error');
+		}, GENERATE_WATCHDOG_MS);
+
+		request
 			.then((result) => {
+				if (token !== generateToken) return;
 				if (result.ok && result.output) {
 					// The endpoint is untrusted: strip anything executable or
 					// remotely loading before rendering or copying the output.
@@ -325,13 +355,51 @@
 					setNotice(result.message || 'Something went wrong.', 'error');
 				}
 			})
-			.catch(() => {
+			.catch((err) => {
+				if (token !== generateToken) return;
 				generationMeta = null;
-				setNotice('Network error. Check your connection and endpoint URL.', 'error');
+				setNotice(requestErrorMessage(err), 'error');
 			})
 			.finally(() => {
+				if (token !== generateToken) return;
+				inFlight = null;
+				stopGenerateWatchdog();
 				generating = false;
 			});
+	}
+
+	function stopGenerateWatchdog() {
+		if (generateWatchdogId) {
+			clearTimeout(generateWatchdogId);
+			generateWatchdogId = null;
+		}
+	}
+
+	// Ends the in-flight call from this side. The token is bumped first so a
+	// response that is already on its way is discarded rather than rendered.
+	function cancelGenerate(message = 'Generation cancelled.', type = 'success') {
+		if (!generating) return;
+		generateToken += 1;
+		generating = false;
+		stopGenerateWatchdog();
+		const pending = inFlight;
+		inFlight = null;
+		if (pending && typeof pending.cancel === 'function') {
+			// Rejects the request with a CancelError, which its own handlers ignore
+			// because the token no longer matches.
+			Promise.resolve(pending.cancel('cancelled')).catch(() => {});
+		}
+		setNotice(message, type);
+	}
+
+	// The backend already phrases the failures a user can act on; raw transport
+	// errors ("dial tcp ...") are noise and get the generic message instead.
+	function requestErrorMessage(err) {
+		const message = typeof err?.message === 'string' ? err.message.trim() : '';
+		if (message.startsWith('Request timed out') || message === 'The provider response was too large.') {
+			return message;
+		}
+		return 'Network error. Check your connection and endpoint URL.';
 	}
 
 	function handleCopy() {
@@ -364,11 +432,28 @@
 	}
 
 	function handleGlobalKeydown(event) {
-		if (event.isComposing || !event.metaKey || event.ctrlKey || event.altKey) return;
+		if (event.isComposing) return;
 		if (page !== 'editor') return;
+		// A running request always has an escape hatch, so a slow provider cannot
+		// trap the user in the generating state. Cancelling the queued debounce as
+		// well covers the window before the request starts.
+		if (event.key === 'Escape') {
+			debouncedGenerate.cancel();
+			if (generating) {
+				event.preventDefault();
+				cancelGenerate();
+			}
+			return;
+		}
+		if (!event.metaKey || event.ctrlKey || event.altKey) return;
 		if (event.key === 'Enter' && !event.shiftKey) {
 			event.preventDefault();
 			if (!generating) generate();
+			return;
+		}
+		if (event.key === '.' && generating && !event.shiftKey) {
+			event.preventDefault();
+			cancelGenerate();
 			return;
 		}
 		if (event.shiftKey && event.key.toLowerCase() === 'c') {
@@ -444,6 +529,12 @@
 		if (inputErrorTimeoutId) clearTimeout(inputErrorTimeoutId);
 		if (copyTimeoutId) clearTimeout(copyTimeoutId);
 		if (noticeTimeoutId) clearTimeout(noticeTimeoutId);
+		stopGenerateWatchdog();
+		const pending = inFlight;
+		inFlight = null;
+		if (pending && typeof pending.cancel === 'function') {
+			Promise.resolve(pending.cancel('cancelled')).catch(() => {});
+		}
 	});
 </script>
 
@@ -518,21 +609,28 @@
 				</svg>
 			</button>
 
-			<button
-				type="button"
-				class="btn btn-primary generate"
-				disabled={generating}
-				aria-busy={generating}
-				onclick={debouncedGenerate}
-			>
-				{#if generating}
+			{#if generating}
+				<button
+					type="button"
+					class="btn btn-secondary generate"
+					aria-label="Cancel generation"
+					title="Cancel (Esc)"
+					onclick={() => cancelGenerate()}
+				>
 					<span class="spinner" aria-hidden="true"></span>
-					Generating…
-				{:else}
+					Cancel
+					<kbd class="kbd" aria-hidden="true">Esc</kbd>
+				</button>
+			{:else}
+				<button
+					type="button"
+					class="btn btn-primary generate"
+					onclick={debouncedGenerate}
+				>
 					Generate
 					<kbd class="kbd" aria-hidden="true">⌘↵</kbd>
-				{/if}
-			</button>
+				</button>
+			{/if}
 		</header>
 
 		<main class="workspace">
