@@ -556,9 +556,20 @@
 				{/if}
 			</p>
 			{#if metaLines.length > 0}
-				<p class="meta" role="status" aria-live="polite" title={metaLines.join('\n')}>
-					{metaLines.join('  ·  ')}
-				</p>
+				<button
+					type="button"
+					class="meta-toggle"
+					popovertarget="nf-meta"
+					aria-label="Generation details"
+					title="Generation details"
+				>
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" /></svg>
+				</button>
+				<div id="nf-meta" class="meta-popover" popover>
+					{#each metaLines as line}
+						<p>{line}</p>
+					{/each}
+				</div>
 			{/if}
 		</footer>
 	{/if}
@@ -815,10 +826,53 @@
 		margin: 0 0.35rem;
 	}
 
-	.meta {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
+	.meta-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 22px;
+		height: 22px;
+		padding: 0;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		color: var(--color-text-muted);
+		cursor: pointer;
+	}
+
+	.meta-toggle:hover {
+		background: var(--color-control-hover);
+		color: var(--color-text);
+	}
+
+	.meta-toggle:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 1px;
+	}
+
+	.meta-popover {
+		position: fixed;
+		inset: auto 1.25rem 34px auto;
+		margin: 0;
+		max-width: min(360px, calc(100% - 2.5rem));
+		padding: 0.6rem 0.75rem;
+		border: 1px solid var(--color-hairline);
+		border-radius: 10px;
+		background: var(--color-bg-elevated);
+		box-shadow: var(--shadow-float);
+		color: var(--color-text);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.meta-popover p {
+		margin: 0;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	.meta-popover p + p {
+		margin-top: 0.3rem;
 	}
 
 	/* Toast */
