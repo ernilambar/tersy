@@ -50,14 +50,10 @@
 	// of UI state. onMount's cleanup detaches them when the app unmounts.
 	onMount(() => {
 		const offSettings = Events.On('app:settings', openSettings);
-		const offGenerate = Events.On('app:generate', generate);
-		const offCopy = Events.On('app:copy-output', handleCopy);
 		const offNew = Events.On('app:new', resetTask);
 		const offOpen = Events.On('app:open-file', (event) => handleOpenFile(event.data));
 		return () => {
 			offSettings();
-			offGenerate();
-			offCopy();
 			offNew();
 			offOpen();
 		};
@@ -364,6 +360,20 @@
 			});
 	}
 
+	function handleGlobalKeydown(event) {
+		if (event.isComposing || !event.metaKey || event.ctrlKey || event.altKey) return;
+		if (page !== 'editor') return;
+		if (event.key === 'Enter' && !event.shiftKey) {
+			event.preventDefault();
+			if (!generating) generate();
+			return;
+		}
+		if (event.shiftKey && event.key.toLowerCase() === 'c') {
+			event.preventDefault();
+			handleCopy();
+		}
+	}
+
 	// Clears the current task but keeps mode/tone, which are sticky
 	// preferences.
 	function clearTaskState() {
@@ -433,6 +443,8 @@
 		if (noticeTimeoutId) clearTimeout(noticeTimeoutId);
 	});
 </script>
+
+<svelte:window onkeydown={handleGlobalKeydown} />
 
 <div class="app">
 	{#if page === 'settings'}
@@ -553,6 +565,7 @@
 					<button
 						type="button"
 						class="btn btn-ghost copy"
+						title="Copy output (⇧⌘C)"
 						disabled={!hasOutput && !editingOutput}
 						onclick={handleCopy}
 					>
