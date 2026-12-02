@@ -350,7 +350,7 @@
 		<main class="workspace">
 			<section class="pane">
 				<div class="pane-header">
-					<label for="nf-input" class="pane-title">Input</label>
+					<label for="nf-input" class="section-label">Input</label>
 				</div>
 				<textarea
 					id="nf-input"
@@ -366,7 +366,7 @@
 
 			<section class="pane pane--output" aria-labelledby="nf-output-title">
 				<div class="pane-header">
-					<span id="nf-output-title" class="pane-title">Output</span>
+					<span id="nf-output-title" class="section-label">Output</span>
 					<button
 						type="button"
 						class="btn btn-ghost copy"
@@ -467,12 +467,8 @@
 	.empty-icon {
 		display: grid;
 		place-items: center;
-		width: 56px;
-		height: 56px;
-		margin-bottom: 0.5rem;
-		border-radius: var(--radius-lg);
-		background: var(--color-control);
-		color: var(--color-text-muted);
+		margin-bottom: 0.35rem;
+		color: var(--color-text-faint);
 	}
 
 	.empty-title {
@@ -492,17 +488,15 @@
 	.toolbar {
 		display: flex;
 		align-items: center;
-		gap: 0.875rem;
-		padding: 0.625rem 1rem;
+		flex-shrink: 0;
+		gap: 0.75rem;
+		height: 44px;
+		padding: 0 1rem 0 1.25rem;
 		border-bottom: 1px solid var(--color-hairline);
 	}
 
 	.toolbar-spacer {
 		flex: 1;
-	}
-
-	.toolbar .segment {
-		padding: 0.3rem 0.875rem;
 	}
 
 	.tone {
@@ -553,7 +547,6 @@
 
 	.pane--output {
 		border-left: 1px solid var(--color-hairline);
-		background: var(--color-bg-subtle);
 	}
 
 	.pane-header {
@@ -561,15 +554,7 @@
 		align-items: center;
 		justify-content: space-between;
 		height: 40px;
-		padding: 0 0.75rem 0 1.25rem;
-	}
-
-	.pane-title {
-		font-size: 11px;
-		font-weight: 600;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		color: var(--color-text-muted);
+		padding: 0 1.25rem;
 	}
 
 	.editor,
@@ -649,7 +634,7 @@
 		justify-content: space-between;
 		gap: 1rem;
 		height: 28px;
-		padding: 0 1rem;
+		padding: 0 1.25rem;
 		border-top: 1px solid var(--color-hairline);
 		font-size: 11px;
 		color: var(--color-text-muted);

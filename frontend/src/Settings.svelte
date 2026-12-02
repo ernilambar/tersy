@@ -716,15 +716,6 @@
 		max-width: 760px;
 	}
 
-	.section-label {
-		margin: 0;
-		font-size: 10.5px;
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--color-text-muted);
-	}
-
 	.section-label--spaced {
 		margin-top: 1.75rem;
 	}
