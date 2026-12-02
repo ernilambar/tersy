@@ -3,9 +3,8 @@
 #
 #   ./scripts/bundle.sh
 #
-# Produces under dist/: Tersy.app, Tersy.dmg, Tersy-macos-arm64.zip and
-# SHA256SUMS. Only darwin/arm64 is supported: no Intel build, no universal
-# binary.
+# Produces under dist/: Tersy.app, Tersy-macos-arm64.zip and SHA256SUMS.
+# Only darwin/arm64 is supported: no Intel build, no universal binary.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -100,16 +99,11 @@ printf '==> go test\n'
 go test ./...
 
 printf '==> wails build (release)\n'
-"$wails3" task package:dmg
+"$wails3" task package
 
 built_app="$root/bin/$binary_name.app"
-built_dmg="$root/bin/$binary_name.dmg"
 if [ ! -d "$built_app" ]; then
     printf 'error: expected bundle not found: %s\n' "$built_app" >&2
-    exit 1
-fi
-if [ ! -f "$built_dmg" ]; then
-    printf 'error: expected disk image not found: %s\n' "$built_dmg" >&2
     exit 1
 fi
 
@@ -136,7 +130,6 @@ rm -rf "$root/dist"
 mkdir -p "$root/dist"
 dist_app="$root/dist/$app_name.app"
 ditto "$built_app" "$dist_app"
-cp "$built_dmg" "$root/dist/$app_name.dmg"
 codesign --verify --deep --strict "$dist_app"
 
 printf '==> package\n'
@@ -146,8 +139,8 @@ zip="$root/dist/$app_name-macos-arm64.zip"
 ditto -c -k --norsrc --noextattr --keepParent "$dist_app" "$zip"
 (
     cd "$root/dist"
-    shasum -a 256 "$app_name-macos-arm64.zip" "$app_name.dmg" >SHA256SUMS
+    shasum -a 256 "$app_name-macos-arm64.zip" >SHA256SUMS
 )
 
-printf '\nbundle:  %s\narchive: %s\ndmg:     %s\ndigest:  %s\nversion: %s\n' \
-    "$dist_app" "$zip" "$root/dist/$app_name.dmg" "$(cat "$root/dist/SHA256SUMS")" "$version"
+printf '\nbundle:  %s\narchive: %s\ndigest:  %s\nversion: %s\n' \
+    "$dist_app" "$zip" "$(cat "$root/dist/SHA256SUMS")" "$version"

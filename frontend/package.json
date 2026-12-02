@@ -1,7 +1,7 @@
 {
 	"name": "tersy",
 	"version": "0.1.0",
-	"description": "Proofread and rewrite text via an OpenAI-compatible API",
+	"description": "A simple Mac app that fixes your grammar fast and makes your writing better",
 	"keywords": [
 		"wails",
 		"svelte",

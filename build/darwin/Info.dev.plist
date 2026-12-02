@@ -5,7 +5,7 @@
 	<key>CFBundleExecutable</key>
 	<string>tersy</string>
 	<key>CFBundleGetInfoString</key>
-	<string>Proofread and rewrite text via an OpenAI-compatible API</string>
+	<string>A simple Mac app that fixes your grammar fast and makes your writing better</string>
 	<key>CFBundleIconFile</key>
 	<string>icons</string>
 	<key>CFBundleIdentifier</key>

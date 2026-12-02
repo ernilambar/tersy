@@ -36,7 +36,6 @@ Use pnpm, not npm or yarn; the lockfile is `frontend/pnpm-lock.yaml`.
 | Artifact | Contents |
 |----------|----------|
 | `Tersy.app` | Ad-hoc signed arm64 app bundle |
-| `Tersy.dmg` | Disk image |
 | `Tersy-macos-arm64.zip` | Zipped app bundle |
 | `SHA256SUMS` | SHA-256 digests |
 
@@ -61,7 +60,7 @@ git push origin v0.1.0
 ```
 
 The workflow runs `./scripts/bundle.sh` on a macOS arm64 runner and attaches
-`Tersy-macos-arm64.zip`, `Tersy.dmg`, and `SHA256SUMS` to the GitHub release.
+`Tersy-macos-arm64.zip` and `SHA256SUMS` to the GitHub release.
 That zip is the asset the [homebrew-tap](https://github.com/ernilambar/homebrew-tap)
 cask expects. Add the cask once, then bump it after each release:
 
@@ -78,7 +77,6 @@ bin/release-cask tersy <version>
 |------|---------|
 | Run | `wails3 dev` |
 | Package | `wails3 task package` |
-| Package with DMG | `wails3 task package:dmg` |
 | Frontend build | `cd frontend && pnpm run build` |
 | Go tests | `go test ./...` |
 | Go vet | `go vet ./...` |
@@ -113,15 +111,12 @@ Generated bindings must not be edited by hand. After changing exported Go servic
 | `build/` | Wails app metadata and macOS packaging assets |
 | `assets/icon.png` | Icon for docs (1024×1024 copy of `build/appicon.png`) |
 | `build/appicon.png` | App icon source (1024×1024) |
-| `build/darwin/icons.icns` | App and DMG volume icon, generated from `build/appicon.png` |
-| `build/darwin/dmg-file-icon.icns` | DMG file icon (same artwork as `icons.icns`) |
+| `build/darwin/icons.icns` | App icon, generated from `build/appicon.png` |
 
-To change the icon, replace `build/appicon.png` and `assets/icon.png`, then regenerate the `.icns` files:
+To change the icon, replace `build/appicon.png` and `assets/icon.png`, then regenerate `icons.icns`:
 
 ```bash
 cd build && wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename /tmp/tersy-icon.ico && cd ..
-cp build/darwin/icons.icns build/darwin/dmg-file-icon.icns
-cp build/appicon.png build/darwin/dmg-file-icon.png
 ```
 
 ## Quality gate

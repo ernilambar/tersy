@@ -2,7 +2,7 @@
 
 ## Overview
 
-Tersy is a macOS desktop app for proofreading and rewriting text through any OpenAI-compatible API. The UI is Svelte 5 + Vite running inside a Wails 3 WebView; the backend is Go, and the product ships as a native `.app`/`.dmg`. Apple Silicon and macOS 15+ only.
+Tersy is a macOS desktop app for proofreading and rewriting text through any OpenAI-compatible API. The UI is Svelte 5 + Vite running inside a Wails 3 WebView; the backend is Go, and the product ships as a native `.app` via a Homebrew cask. Apple Silicon and macOS 15+ only.
 
 ## Setup
 
@@ -24,9 +24,6 @@ wails3 dev
 
 # Build and bundle the macOS .app
 wails3 task package
-
-# Build and bundle both .app and .dmg
-wails3 task package:dmg
 
 # Build the frontend only
 cd frontend && pnpm run build

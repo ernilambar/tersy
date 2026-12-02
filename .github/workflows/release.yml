@@ -99,4 +99,4 @@ jobs:
             --verify-tag \
             --title "$TAG" \
             --notes "$notes" \
-            "$archive" dist/SHA256SUMS dist/"$APP_NAME.dmg"
+            "$archive" dist/SHA256SUMS

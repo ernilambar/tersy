@@ -7,9 +7,9 @@ info:
   companyName: "Nilambar Sharma"
   productName: "Tersy"
   productIdentifier: "net.nilambar.tersy"
-  description: "Proofread and rewrite text via an OpenAI-compatible API"
+  description: "A simple Mac app that fixes your grammar fast and makes your writing better"
   copyright: "© 2026, Nilambar Sharma"
-  comments: "Proofread and rewrite text via an OpenAI-compatible API"
+  comments: "A simple Mac app that fixes your grammar fast and makes your writing better"
   version: "0.1.0"
 
 dev_mode:

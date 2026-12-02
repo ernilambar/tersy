@@ -1,16 +1,30 @@
 # Install Tersy
 
-Tersy ships as a macOS disk image (`Tersy.dmg`). It requires an Apple Silicon Mac running macOS 15 or newer; Intel Macs and other operating systems are not supported.
+Install Tersy with Homebrew or build it from source. It requires an Apple Silicon Mac running macOS 15 or newer; Intel Macs and other operating systems are not supported.
 
 ## Install
 
-1. Open `Tersy.dmg`.
-2. Drag **Tersy** into **Applications**.
-3. Launch Tersy from Applications.
+### Homebrew
 
-If you are building from source instead, see [development](development.md). `./scripts/bundle.sh` produces `dist/Tersy.dmg` and `dist/Tersy.app`.
+```bash
+brew install --cask ernilambar/tap/tersy
+```
 
-Release builds are ad-hoc signed, not tersyrized. If macOS blocks the first launch, right-click Tersy in Finder, choose **Open**, and confirm.
+Upgrade later with `brew upgrade --cask tersy`.
+
+### Build from source
+
+Install the tools listed in [development](development.md#requirements), then:
+
+```bash
+git clone https://github.com/ernilambar/tersy.git
+cd tersy
+./scripts/dev.sh --release
+```
+
+This runs the quality gate, builds `dist/Tersy.app`, installs it to **Applications**, and launches it.
+
+Release builds are ad-hoc signed, not notarized. If macOS blocks the first launch, right-click Tersy in Finder, choose **Open**, and confirm.
 
 ## Configure
 
