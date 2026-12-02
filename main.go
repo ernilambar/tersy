@@ -18,7 +18,7 @@ func main() {
 	width, height := windowDimensions(state)
 
 	app := application.New(application.Options{
-		Name:        "Nota",
+		Name:        appName,
 		Description: "Proofread and rewrite text via an OpenAI-compatible API",
 		Services: []application.Service{
 			application.NewService(&NotaService{}),
@@ -35,7 +35,7 @@ func main() {
 
 	windowOptions := application.WebviewWindowOptions{
 		Name:      "main",
-		Title:     "Nota",
+		Title:     appName,
 		Width:     width,
 		Height:    height,
 		MinWidth:  minWindowWidth,
@@ -119,7 +119,7 @@ func main() {
 func buildMenu(app *application.App) *application.Menu {
 	menu := app.Menu.New()
 
-	appMenu := menu.AddSubmenu("Nota")
+	appMenu := menu.AddSubmenu(appName)
 	appMenu.AddRole(application.About)
 	appMenu.AddSeparator()
 	appMenu.Add("Settings…").

@@ -77,7 +77,21 @@ tasks:
       - pnpm run dev -- --port {{.VITE_PORT}} --strictPort
 
   update:build-assets:
-    summary: Updates the generated macOS build assets
+    summary: Regenerates the macOS Info.plist files from build/config.yml
+    run: once
     dir: build
     cmds:
-      - wails3 update build-assets -name "{{.APP_NAME}}" -binaryname "{{.APP_NAME}}" -config config.yml -dir .
+      - |
+        set -eu
+        target="$(awk -F'"' '/^[[:space:]]*MACOSX_DEPLOYMENT_TARGET:/ { print $2; exit }' darwin/Taskfile.yml)"
+        if [ -z "$target" ]; then
+          printf 'error: build/darwin/Taskfile.yml has no MACOSX_DEPLOYMENT_TARGET\n' >&2
+          exit 1
+        fi
+        tmp="$(mktemp -d)"
+        trap 'rm -rf "$tmp"' EXIT
+        wails3 update build-assets -name "{{.APP_NAME}}" -binaryname "{{.APP_NAME}}" -config config.yml -dir "$tmp" -silent
+        # The upstream macOS template hardcodes 12.0.0; this project targets 15.0+.
+        plutil -replace LSMinimumSystemVersion -string "${target}.0" "$tmp/darwin/Info.plist"
+        plutil -replace LSMinimumSystemVersion -string "${target}.0" "$tmp/darwin/Info.dev.plist"
+        cp "$tmp/darwin/Info.plist" "$tmp/darwin/Info.dev.plist" darwin/

@@ -11,8 +11,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-const appIdentifier = "net.nilambar.nota"
-
 const (
 	themeSystem = "system"
 	themeLight  = "light"
