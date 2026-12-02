@@ -493,11 +493,9 @@
 
 		<main class="workspace">
 			<section class="pane">
-				<div class="pane-header">
-					<label for="nf-input" class="section-label">Input</label>
-				</div>
 				<textarea
 					id="nf-input"
+					aria-label="Input"
 					bind:this={textareaEl}
 					class="editor"
 					class:editor--error={inputHasValidationError || exceedsMax}
@@ -508,35 +506,32 @@
 				></textarea>
 			</section>
 
-			<section class="pane pane--output" aria-labelledby="nf-output-title">
-				<div class="pane-header">
-					<span id="nf-output-title" class="section-label">Output</span>
-					<div class="pane-actions">
-						{#if hasOutput}
-							<button
-								type="button"
-								class="btn btn-ghost edit-output"
-								aria-pressed={editingOutput}
-								onclick={toggleOutputEdit}
-							>
-								{editingOutput ? 'Done' : 'Edit'}
-							</button>
-						{/if}
+			<section class="pane pane--output" aria-label="Output">
+				<div class="pane-actions">
+					{#if hasOutput}
 						<button
 							type="button"
-							class="btn btn-ghost copy"
-							disabled={!hasOutput && !editingOutput}
-							onclick={handleCopy}
+							class="btn btn-ghost edit-output"
+							aria-pressed={editingOutput}
+							onclick={toggleOutputEdit}
 						>
-							{#if copyShowingCopied}
-								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-								Copied
-							{:else}
-								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
-								Copy
-							{/if}
+							{editingOutput ? 'Done' : 'Edit'}
 						</button>
-					</div>
+					{/if}
+					<button
+						type="button"
+						class="btn btn-ghost copy"
+						disabled={!hasOutput && !editingOutput}
+						onclick={handleCopy}
+					>
+						{#if copyShowingCopied}
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+							Copied
+						{:else}
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+							Copy
+						{/if}
+					</button>
 				</div>
 				{#if editingOutput && outputKind === 'text'}
 					<textarea
@@ -741,18 +736,17 @@
 	}
 
 	.pane--output {
+		position: relative;
 		border-left: 1px solid var(--color-hairline);
 	}
 
-	.pane-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		height: 40px;
-		padding: 0 1.25rem;
-	}
-
 	.pane-actions {
+		position: absolute;
+		top: 0.5rem;
+		right: 0.75rem;
+		z-index: 1;
+		background: var(--color-bg);
+		border-radius: var(--radius-sm);
 		display: flex;
 		align-items: center;
 		gap: 0.25rem;
@@ -762,7 +756,7 @@
 	.output {
 		flex: 1;
 		min-height: 0;
-		padding: 0.25rem 1.25rem 1.25rem;
+		padding: 2.25rem 1.25rem 1.25rem;
 		font-size: 15px;
 		line-height: 1.65;
 		overflow: auto;
