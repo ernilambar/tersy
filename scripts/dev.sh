@@ -13,22 +13,11 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 config="$root/build/config.yml"
+# shellcheck source=scripts/config.sh
+. "$root/scripts/config.sh"
 
-read_info() {
-    awk -v key="$1" '
-        /^info:/ { in_info = 1; next }
-        in_info && /^[^[:space:]]/ { in_info = 0 }
-        in_info && $1 == key":" {
-            sub(/^[[:space:]]*[^:]+:[[:space:]]*/, "")
-            gsub(/^"|"$/, "")
-            print
-            exit
-        }
-    ' "$config"
-}
-
-app_name="$(read_info productName)"
-version="$(read_info version)"
+app_name="$(read_info productName "$config")"
+version="$(read_info version "$config")"
 if [ -z "$app_name" ] || [ -z "$version" ]; then
     printf 'error: build/config.yml must define info.productName and info.version\n' >&2
     exit 1

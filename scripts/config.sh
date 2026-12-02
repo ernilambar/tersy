@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Helpers for reading the v3 build config from shell scripts.
 #
-# Sourced by scripts/bundle.sh and the release workflow, so the product name
+# Sourced by scripts/bundle.sh, scripts/dev.sh and the release workflow, so the product name
 # and version exist in exactly one place: build/config.yml, which also feeds
 # the bundle's Info.plist.
 
