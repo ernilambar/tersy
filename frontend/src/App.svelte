@@ -661,6 +661,9 @@
 					class="editor"
 					class:editor--error={inputHasValidationError || exceedsMax}
 					bind:value={inputValue}
+					spellcheck="false"
+					autocorrect="off"
+					autocapitalize="off"
 					placeholder="Paste or type text…"
 					aria-invalid={inputHasValidationError || exceedsMax}
 					aria-describedby={validationMessage ? 'nf-char-count nf-validation' : 'nf-char-count'}
@@ -700,6 +703,9 @@
 						bind:this={outputTextareaEl}
 						class="editor"
 						bind:value={outputContent}
+						spellcheck="false"
+						autocorrect="off"
+						autocapitalize="off"
 						aria-label="Edit output"
 						onkeydown={handleOutputKeydown}
 					></textarea>
