@@ -16,10 +16,13 @@ jobs:
     name: Check tag matches build config
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Check tag matches build/config.yml version
         env:
@@ -49,10 +52,13 @@ jobs:
     # misconfigured runner fails instead of shipping an unusable Intel build.
     runs-on: macos-15
     timeout-minutes: 25
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - uses: actions/setup-go@v7
         with:
@@ -62,7 +68,7 @@ jobs:
           cache: false
 
       # Reads the pnpm version from frontend/package.json#packageManager.
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: frontend/package.json
 
